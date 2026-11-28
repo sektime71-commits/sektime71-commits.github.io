@@ -6988,6 +6988,7 @@ function cityAction() {
     if (MIS.on && MIS.type === 'theft' && MIS.stage === 'find' && MIS.thiefCar && Math.hypot(FOOT.x - MIS.thiefCar.pos.x, FOOT.z - MIS.thiefCar.pos.z) < 3.6)
       return ['🔓 УГНАТЬ ' + MIS.thiefCar.name.toUpperCase(), () => { const c = MIS.thiefCar; if (!c) return; MIS.thiefCar = null; stealCar(c); crime(2, 'Угон'); MIS.stage = 'deliver'; const q = streetPoint(player.pos.x, player.pos.z, 700, 1200); setDest(q.x, q.z, MTYPES.theft.col); flash('🔓 Угнал! Сбрось хвост полиции и гони в гараж', 3); }];
     const vj = vehPlaceAction() || vehFootAction(); if (vj) return vj;
+    const tk = pedTalkAction(); if (tk) return tk;
     let pk = null, bd = 3.4; for (const c of CITY.parked) if (!c.gone) { const d = Math.hypot(FOOT.x - c.x, FOOT.z - c.z); if (d < bd) { bd = d; pk = c; } }
     if (pk && Math.hypot(FOOT.x - p.pos.x, FOOT.z - p.pos.z) > 3.6) return ['🔓 УГНАТЬ ЭТУ МАШИНУ', () => {
       const md = CARS_ONLY.filter(m => m.style === pk.style); const mm = md[Math.floor(Math.random() * md.length)] || CARS_ONLY[0];
@@ -8131,6 +8132,50 @@ function hospitalRoom(S, std, box) {
 }
 window.__sr.rp = () => ({ hp: +VIT.hp.toFixed(1), food: +VIT.food.toFixed(2), med: VIT.med, wasted: VITS.wasted, witness: !!VITS.witness });
 window.__sr.rpDamage = (n) => rpDamage(n, 'тест');
+/* ---- talking to passers-by: they remember you and answer by your reputation ---- */
+var TALK = { p: null };
+function pedTalkAction() {
+  if (!FOOT.on || FOOT.inside || !LIFE || !LIFE.peds) return null;
+  let best = null, bd = 1.9; for (const p of LIFE.peds) { if (p.hidden || p.down > 0 || p.state === 'flee' || p.state === 'board' || p.state === 'home' || p.state === 'enter') continue; const d = Math.hypot(p.x - FOOT.x, p.z - FOOT.z); if (d < bd) { bd = d; best = p; } }
+  if (!best) return null;
+  return ['💬 ПОГОВОРИТЬ: ' + best.type.toUpperCase(), () => pedTalk(best)];
+}
+function pedLine(p, k) {
+  const L = {
+    hi: p.mem ? ['Опять ты… Чего тебе?', 'Держись от меня подальше.'] : REP.v > 30 ? ['О! Я тебя знаю, ты тот самый!', 'Привет, звезда района!'] : REP.v < -30 ? ['Э-э… чего надо?', 'Я ничего не видел, ладно?'] : ['Да?', 'Слушаю.', 'Привет. Что-то нужно?'],
+    way: ['Вон туда, метров %d. Не заблудишься.', 'Тебе туда, примерно %d метров.', 'Иди по навигатору, там %d метров.'],
+    give: ['Держи, на кофе хватит.', 'Ладно, бери. Ты мне нравишься.'], no: ['Самому не хватает.', 'Работать не пробовал?', 'Нет. Иди своей дорогой.'],
+    nice: ['Спасибо, приятно!', 'Ха, ну спасибо. Хорошего дня!'], rude: ['Что ты сказал?!', 'Ну всё, ты нарвался.', 'Совсем обнаглел…'],
+  }[k]; return L[Math.floor(Math.random() * L.length)];
+}
+function pedTalk(p) {
+  TALK.p = p; p.state = 'talk'; p.t = 0; p.tLen = 30; p.h = Math.atan2(FOOT.x - p.x, FOOT.z - p.z); FOOT.h = Math.atan2(p.x - FOOT.x, p.z - FOOT.z);
+  p.met = (p.met || 0) + 1;
+  const el = $('shopMenu'); FOOT.menu = true; el.classList.remove('hidden');
+  const opt = (a, t, s) => `<div class="smIt" data-a="${a}"><div><b>${t}</b><small>${s}</small></div><span>›</span></div>`;
+  el.innerHTML = `<div class="smBox"><div class="smHead" style="background:#334155"><b>💬 ${p.type[0].toUpperCase() + p.type.slice(1)}</b><span>${p.met > 1 ? 'уже встречались' : 'незнакомец'}</span></div>
+    <div class="smList"><div class="smIt" style="cursor:default"><div><b>«${pedLine(p, 'hi')}»</b><small>${p.mem ? 'Помнит, как ты с ним обошёлся' : REP.v > 30 ? 'Узнаёт тебя' : 'Обычный прохожий'}</small></div></div>
+    ${opt('food', '🍔 Где поесть?', 'Покажет ближайшее открытое кафе')}${opt('hosp', '🏥 Где больница?', 'Поставит точку на радаре')}${opt('beg', '🪙 Есть мелочь?', 'Зависит от репутации и того, как ты с ним обошёлся')}${opt('nice', '😊 Сделать комплимент', 'Чуть улучшит репутацию, если не врёшь каждому подряд')}${opt('rude', '😠 Нагрубить', 'Испортит отношения. Смелый может и толкнуть')}</div>
+    <div class="smFoot"><small>Репутация ${REP.v > 0 ? '+' : ''}${REP.v}</small><button class="btn sec" id="smClose">Уйти</button></div></div>`;
+  const say2 = t => { flash('🗣 «' + t + '»', 2.4); };
+  el.querySelectorAll('[data-a]').forEach(b => b.onclick = () => {
+    const a = b.dataset.a; shopMenu(false); TALK.p = null; p.tLen = p.t + 2;
+    if (a === 'food' || a === 'hosp') {
+      let tg = null; if (a === 'food') { let bd = 1e9; for (const s of SHOPS) if (s.type.kind === 'food' && shopOpen(s.type)) { const d = Math.hypot(s.dx - p.x, s.dz - p.z); if (d < bd) { bd = d; tg = { x: s.dx, z: s.dz }; } } }
+      else { const H = nearestPlace('hospital', p.x, p.z); if (H) tg = { x: H.x, z: H.z }; }
+      if (p.mem && Math.random() < .6) { say2('Сам ищи.'); return; }
+      if (tg) { PHONE.way = tg; say2(pedLine(p, 'way').replace('%d', Math.round(Math.hypot(tg.x - p.x, tg.z - p.z) / 10) * 10)); } else say2('Не знаю, я не местный.');
+    } else if (a === 'beg') {
+      p.asked = (p.asked || 0) + 1; const ok = !p.mem && p.asked === 1 && Math.random() < clamp(.25 + REP.v / 120, .05, .8);
+      if (ok) { const sum = 20 + Math.floor(Math.random() * 40); SAVE.coins += sum; saveSave(); try { updateCoins(); } catch (_) { } say2(pedLine(p, 'give') + ' (+' + sum + ' 💰)'); }
+      else { say2(pedLine(p, 'no')); if (p.asked > 2) { p.mem = 1; REP.add(-1); } }
+    } else if (a === 'nice') { if (!p.liked && !p.mem) { p.liked = 1; REP.add(1, 'Вежливость'); say2(pedLine(p, 'nice')); } else say2(p.mem ? 'Поздно извиняться.' : 'Ты это уже говорил.'); }
+    else if (a === 'rude') { p.mem = 1; REP.add(-1); say2(pedLine(p, 'rude'));
+      if (p.brave > .72) { setTimeout(() => { if (!FOOT.on) return; FOOT.down = 1.1; FOOT.vy = 2.5; FOOT.x += Math.sin(p.h) * .8; FOOT.z += Math.cos(p.h) * .8; rpDamage(6, 'Толчок'); flash('💢 Тебя толкнули!', 1.4); }, 500); p.state = 'angry'; p.t = 0; }
+      else { p.state = 'flee'; p.t = 0; p.fx = FOOT.x; p.fz = FOOT.z; if (Math.random() < .3) rpWitness(FOOT.x, FOOT.z, 1, 'хулиганство'); } }
+  });
+  $('smClose').onclick = () => { shopMenu(false); TALK.p = null; p.tLen = p.t + 1; };
+}
 
 </script>
 </body>
