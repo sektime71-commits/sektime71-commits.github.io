@@ -2963,9 +2963,10 @@ function handleEvents(c) {
   if (c.evHit) {
     const v = c.evHit, fx = Math.sin(c.h), fz = Math.cos(c.h);
     if ((c.traffic || c.police) && player && Math.hypot(c.pos.x - player.pos.x, c.pos.z - player.pos.z) < 7) player.evHitNpc = (player.evHitNpc || 0) + (c.police ? .3 : .18);
+    if (OPEN && c.traffic && v > 9 && player && !FOOT.on && Math.hypot(c.pos.x - player.pos.x, c.pos.z - player.pos.z) < 7 && typeof rpWitness === 'function') { c.honk = 0; if (c.police) crime(2, 'Таран полиции'); else if (nearCop(player.pos.x, player.pos.z, 110)) crime(1, 'ДТП на глазах у полиции'); else rpWitness(c.pos.x, c.pos.z, 1, 'ДТП'); REP.add(-1); }
     for (let k = 0; k < Math.min(18, v); k++) spark(c.pos.x + fx * 1.8, .6, c.pos.z + fz * 1.8, c.vel.x * .3, c.vel.z * .3);
     if (me && v > 16 && OPEN && typeof rpDamage === 'function') rpDamage((v - 16) * 2.2, 'Авария');
-    if (me) { shake = Math.max(shake, Math.min(1, v * .06)); thump(v * 1.5); vib(Math.min(80, v * 4)); if (audio) crunch(Math.min(1, v / 20)); if (v > 9) flash('💥 УДАР! Повреждения ' + Math.min(99, Math.round(c.dmg || 0)) + '%', .9); }
+    if (me) { shake = Math.max(shake, Math.min(1, v * .06)); thump(v * 1.5); vib(Math.min(80, v * 4)); if (audio) crunch(Math.min(1, v / 20)); if (v > 9 && !OPEN) flash('💥 УДАР! Повреждения ' + Math.min(99, Math.round(c.dmg || 0)) + '%', .9); }
     c.evHit = 0;
   }
   if (c.evBoom) {
@@ -6341,7 +6342,7 @@ function shopLeave() {
   const s = FOOT.shop; shopMenu(false);
   fadeTo(() => { FOOT.inside = false; scene.add(FOOT.H.g); Object.assign(FOOT, { x: s.dx + s.nx * .6, z: s.dz + s.nz * .6, y: 0, vy: 0, h: s.h, v: 0, camYaw: s.h, shop: null }); FOOT.cam.set(FOOT.x - Math.sin(s.h) * 4, 2.3, FOOT.z - Math.cos(s.h) * 4); if (audio && audio.master.gain.value > 0) audio.master.gain.value = .5; });
 }
-const shopPrice = it => Math.round((typeof it[1] === 'function' ? it[1]() : it[1]) * (CITY && CITY.on && settings.mode === 'free' && FOOT.shop ? districtAt(FOOT.shop.dx, FOOT.shop.dz).price : 1) / 5) * 5;
+const shopPrice = it => Math.round((typeof it[1] === 'function' ? it[1]() : it[1]) * (CITY && CITY.on && settings.mode === 'free' && FOOT.shop ? districtAt(FOOT.shop.dx, FOOT.shop.dz).price * (typeof distPriceK === 'function' ? distPriceK(FOOT.shop.dx, FOOT.shop.dz) : 1) : 1) / 5) * 5;
 function shopMenu(on) {
   const el = $('shopMenu'); if (!el) return; FOOT.menu = !!on; el.classList.toggle('hidden', !on); if (!on) return;
   if (FOOT.shop && FOOT.shop.type.clothes) { wardrobe(false); return; }
@@ -6716,6 +6717,7 @@ function copTick(c, dt) {
 /* ---- wanted level ---- */
 function crime(level, why) {
   if (!CITY.on || settings.mode !== 'free') return;
+  try { const me = FOOT.on ? { x: FOOT.x, z: FOOT.z } : player.pos; distRep(me.x, me.z, -1 - Math.max(0, level - 1)); } catch (_) { }
   const before = CITY.stars; CITY.stars = clamp(Math.max(CITY.stars + (level > 0 ? 1 : 0), Math.min(level, 5)), 0, 5); CITY.evT = 0; CITY.lastCrime = timeAcc;
   if (CITY.stars > before) { flash('🚨 ' + why + ' · РОЗЫСК ' + '★'.repeat(CITY.stars), 2); vib([20, 30, 20]); if (audio) beep(880, .12, .12); }
   starsHUD();
@@ -6906,7 +6908,7 @@ function misHUD(title, sub, t, bar) {
   el.innerHTML = `<span class="mx" id="misX">✕</span><b>${title}</b>${sub ? `<small>${sub}</small>` : ''}${t != null ? `<div class="t ${t < 10 ? 'hot' : ''}">${fmtT(Math.max(0, t))}.${Math.floor(Math.max(0, t) * 10 % 10)}</div>` : ''}${bar != null ? `<div class="bar"><i style="width:${clamp(bar, 0, 100)}%;background:${bar > 50 ? '#22c55e' : bar > 25 ? '#f59e0b' : '#ef4444'}"></i></div>` : ''}`;
 }
 document.addEventListener('pointerdown', e => { if (e.target && e.target.id === 'misX') { e.preventDefault(); missionFail('Задание отменено'); } });
-function payout(sum, why) { if (!SAVE.unlimited) SAVE.coins += sum; saveSave(); try { updateCoins(); } catch (_) { } flash('✅ ' + why + ' · +' + sum.toLocaleString('ru-RU') + ' 💰', 2.6); feed('💰 +' + sum.toLocaleString('ru-RU') + ' · ' + why, 'gold'); if (audio) { beep(880, .1, .12); setTimeout(() => beep(1320, .15, .12), 120); } moment(30, why); }
+function payout(sum, why) { try { distRep(player.pos.x, player.pos.z, 1); } catch (_) { } if (!SAVE.unlimited) SAVE.coins += sum; saveSave(); try { updateCoins(); } catch (_) { } flash('✅ ' + why + ' · +' + sum.toLocaleString('ru-RU') + ' 💰', 2.6); feed('💰 +' + sum.toLocaleString('ru-RU') + ' · ' + why, 'gold'); if (audio) { beep(880, .1, .12); setTimeout(() => beep(1320, .15, .12), 120); } moment(30, why); }
 function missionFail(why) { if (!MIS.on) return; flash('❌ ' + why, 2.4); feed('❌ ' + MTYPES[MIS.type].name + ': ' + why, 'red'); if (audio) beep(220, .3, .12); missionEnd(); }
 function missionEnd() {
   if (MIS.pass) { scene.remove(MIS.pass.g); MIS.pass = null; }
@@ -7722,7 +7724,7 @@ function phoneRender() {
     const S = CS.stats, D = districtAt(player.pos.x, player.pos.z);
     el.innerHTML = back + `<div class="phList"><div class="phIt"><b>❤️ Здоровье ${Math.round(VIT.hp)}% · 🍔 Сытость ${Math.round(VIT.food * 100)}%</b><small>Еда в кафе восстанавливает силы. Больница — 🏥 на радаре</small></div><div class="phIt" id="phMed"><b>🩹 Аптечка (${VIT.med})</b><small>${VIT.med ? 'Нажми — +50 здоровья' : 'Купи в больнице'}</small></div><div class="phIt"><b>⭐ Репутация: ${REP.v > 0 ? '+' : ''}${REP.v}</b><small>${REP.v >= 30 ? 'Тебя узнают на улицах' : REP.v <= -30 ? 'Тебя боятся и сторонятся' : 'Обычный житель'}</small></div>
       <div class="phIt"><small>🚕 Поездок: ${S.taxi} · 🍔 Доставок: ${S.food} · 🚗 Угонов: ${S.theft} · 🏁 Гонок: ${S.races} · 😎 Погонь: ${S.chases} · 👮 Арестов: ${S.busted}</small></div>
-      <div class="phIt"><small>📍 Сейчас: ${D.icon} ${D.name} · цены ×${D.price}</small></div><div class="phIt" data-a="look"><b>👕 Мой образ</b><small>Поменять в своей квартире или магазине одежды</small></div></div>`;
+      <div class="phIt"><small>📍 Сейчас: ${D.icon} ${D.name} · цены ×${(D.price * distPriceK(player.pos.x, player.pos.z)).toFixed(2)} · ${(() => { const r = distRepAt(player.pos.x, player.pos.z); return r <= -15 ? 'тут тебя не любят — наценка' : r >= 15 ? 'тут тебя уважают — скидка' : 'к тебе относятся спокойно'; })()}</small></div><div class="phIt" data-a="look"><b>👕 Мой образ</b><small>Поменять в своей квартире или магазине одежды</small></div></div>`;
   } else if (A === 'save') {
     const slots = [0, 1, 2].map(k => { try { return JSON.parse(localStorage.getItem('sr3d_slot' + k) || 'null'); } catch (_) { return null; } });
     el.innerHTML = back + `<div class="phList"><div class="phIt"><small>Автосохранение каждые 30 с. Слоты — копии всего прогресса: деньги, машины, тюнинг, жильё, история, репутация.</small></div>${slots.map((s, k) => `<div class="phIt"><b>💾 Слот ${k + 1}</b><small>${s ? new Date(s.at).toLocaleString('ru-RU') + ' · 💰 ' + fmtM(s.save.coins) + ' · глава ' + ((s.city.story || {}).ch + 1 || 1) : 'пусто'}</small><div style="display:flex;gap:6px;margin-top:6px"><button class="btn sec" data-sv="${k}" style="margin:0;padding:6px 10px;font-size:12px">Сохранить</button>${s ? `<button class="btn sec" data-ld="${k}" style="margin:0;padding:6px 10px;font-size:12px">Загрузить</button>` : ''}</div></div>`).join('')}</div>`;
@@ -8096,7 +8098,7 @@ function rpDamage(n, why) {
 function rpHeal(n) { VIT.hp = Math.min(100, VIT.hp + n); }
 function rpEat(food, hp) { VIT.food = Math.min(1, VIT.food + food); rpHeal(hp || 0); }
 function rpWitness(x, z, lvl, why) { // somebody saw it and is calling the police
-  if (CITY.stars || nearCop(x, z, 110)) return; let n = 0;
+  if (CITY.stars || nearCop(x, z, 110) || VITS.witness) return; distRep(x, z, -2); let n = 0;
   for (const p of LIFE.peds) if (!p.hidden && p.down <= 0 && Math.hypot(p.x - x, p.z - z) < 32) { n++; p.mem = 1; if (n === 1) { p.state = 'flee'; p.t = 0; p.fx = x; p.fz = z; } }
   if (!n) return; VITS.witness = { x, z, lvl, why, t: 5 + Math.random() * 4 }; feed('📞 Свидетель достаёт телефон…', 'red');
 }
@@ -8151,7 +8153,7 @@ function pedTalkAction() {
 }
 function pedLine(p, k) {
   const L = {
-    hi: p.mem ? ['Опять ты… Чего тебе?', 'Держись от меня подальше.'] : REP.v > 30 ? ['О! Я тебя знаю, ты тот самый!', 'Привет, звезда района!'] : REP.v < -30 ? ['Э-э… чего надо?', 'Я ничего не видел, ладно?'] : ['Да?', 'Слушаю.', 'Привет. Что-то нужно?'],
+    hi: p.mem ? ['Опять ты… Чего тебе?', 'Держись от меня подальше.'] : distRepAt(p.x, p.z) <= -15 ? ['Ты тут уже натворил дел…', 'Здесь тебе не рады.'] : REP.v > 30 ? ['О! Я тебя знаю, ты тот самый!', 'Привет, звезда района!'] : REP.v < -30 ? ['Э-э… чего надо?', 'Я ничего не видел, ладно?'] : ['Да?', 'Слушаю.', 'Привет. Что-то нужно?'],
     way: ['Вон туда, метров %d. Не заблудишься.', 'Тебе туда, примерно %d метров.', 'Иди по навигатору, там %d метров.'],
     give: ['Держи, на кофе хватит.', 'Ладно, бери. Ты мне нравишься.'], no: ['Самому не хватает.', 'Работать не пробовал?', 'Нет. Иди своей дорогой.'],
     nice: ['Спасибо, приятно!', 'Ха, ну спасибо. Хорошего дня!'], rude: ['Что ты сказал?!', 'Ну всё, ты нарвался.', 'Совсем обнаглел…'],
@@ -8185,6 +8187,11 @@ function pedTalk(p) {
   });
   $('smClose').onclick = () => { shopMenu(false); TALK.p = null; p.tLen = p.t + 1; };
 }
+
+/* ---- districts remember you: prices and attitudes follow what you did there ---- */
+function distRep(x, z, d) { if (!CITY || !CITY.on) return; const D = districtAt(x, z); CS.drep = CS.drep || {}; CS.drep[D.id] = clamp((CS.drep[D.id] || 0) + d, -50, 50); }
+function distRepAt(x, z) { const D = districtAt(x, z); return (CS.drep || {})[D.id] || 0; }
+function distPriceK(x, z) { const r = distRepAt(x, z); return r <= -15 ? 1.15 : r >= 15 ? .9 : 1; }
 
 </script>
 </body>
