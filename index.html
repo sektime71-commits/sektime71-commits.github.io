@@ -8192,6 +8192,8 @@ function pedTalk(p) {
 function distRep(x, z, d) { if (!CITY || !CITY.on) return; const D = districtAt(x, z); CS.drep = CS.drep || {}; CS.drep[D.id] = clamp((CS.drep[D.id] || 0) + d, -50, 50); }
 function distRepAt(x, z) { const D = districtAt(x, z); return (CS.drep || {})[D.id] || 0; }
 function distPriceK(x, z) { const r = distRepAt(x, z); return r <= -15 ? 1.15 : r >= 15 ? .9 : 1; }
+window.__sr.state = () => ({ coins: SAVE.coins, hp: Math.round(VIT.hp), food: +VIT.food.toFixed(2), med: VIT.med, drep: CS.drep || {}, props: CS.props.slice(), rep: REP.v, stars: CITY && CITY.stars, last: CS.last });
+window.__sr.save = () => { csSave(); saveSave(); return true; };
 
 </script>
 </body>
