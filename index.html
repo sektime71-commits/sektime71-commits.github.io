@@ -6619,6 +6619,10 @@ function placeCarAt(c, x, z, h, v = 0) { const n = nearestSample(x, z); c.place(
     im.instanceColor.needsUpdate = true; im.castShadow = true; im.receiveShadow = true; im.computeBoundingSphere(); scene.add(im); CITY.parkI.push(im);
   }
   for (const m of [poles, arms, heads, tp, tb, tl]) { m.computeBoundingSphere(); scene.add(m); } poles.castShadow = tp.castShadow = true;
+  // warm pools of light on the asphalt under every lamp (one additive instanced quad, shown at night)
+  const pools = new THREE.InstancedMesh(new THREE.PlaneGeometry(15, 15).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: softTex, color: 0xffc27a, transparent: true, opacity: .32, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -3 }), lamps.length);
+  lamps.forEach(([x, z, ry], k) => { const fx = Math.sin(ry + Math.PI), fz = Math.cos(ry + Math.PI); put(pools, k, x + fx * 3.2, .07, z + fz * 3.2, 0); });
+  pools.computeBoundingSphere(); pools.renderOrder = 2; pools.visible = false; scene.add(pools); CITY.pools = pools;
   cityLightsPaint();
 })();
 function cityLightsPaint() {
@@ -7395,6 +7399,11 @@ function say(p, kind) { const L = PED_LINES[kind]; if (!L) return; const t = L[M
 
 /* ---- storms, fog, lightning ---- */
 function weatherLife(dt) {
+  // night lamp pools; wet asphalt; overcast light in rain
+  if (CITY && CITY.pools) { const n = preset.night || DAY.t < 6.3 || DAY.t > 20.2; CITY.pools.visible = n; CITY.pools.material.opacity = .32 * (1 + WX.rain * .6); }
+  const wet = Math.max(WX.rain || 0, LIFE.storm); if (typeof groundMat !== 'undefined') { groundMat.roughness = .82 - wet * .5; groundMat.metalness = wet * .25; groundMat.color.setScalar(1 - wet * .28); }
+  if (hemi && !(LIFE.flashK > 0)) hemi.intensity = (preset.hemiI || 1) * (1 - wet * .35);
+  if (wet > .05 && hemi) { if (scene.fog) scene.fog.color.lerp(tmpC.set(preset.night ? 0x141a24 : 0x9aa3ae), Math.min(1, wet * .7) * .08); }
   LIFE.storm = lerp(LIFE.storm, WX.cur === 'storm' ? 1 : 0, dt * .2); LIFE.fog = lerp(LIFE.fog, WX.cur === 'fog' ? 1 : 0, dt * .15);
   if (scene.fog && (LIFE.fog > .01 || LIFE.storm > .01)) { if (!scene.fog._b) scene.fog._b = [scene.fog.near, scene.fog.far]; const [bn, bf] = scene.fog._b; // from the clean day-cycle values, never compounding frame after frame
     scene.fog.near = bn * (1 - .85 * LIFE.fog - .3 * LIFE.storm); scene.fog.far = Math.max(90, bf * (1 - .8 * LIFE.fog - .35 * LIFE.storm)); scene.fog.color.lerp(tmpC.set(preset.night ? 0x1a1f28 : 0xb9c0c8), LIFE.fog * .6); }
