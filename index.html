@@ -6078,39 +6078,66 @@ const FOOT = { on: false, inside: false, x: 0, z: 0, y: 0, vy: 0, h: 0, v: 0, ph
 const SHOPS = [];
 
 /* ---- procedural human (no external model needed) ---- */
+var HUMAN_GEO = null;
+function humanGeo() { // shared, shaped body parts (built once)
+  if (HUMAN_GEO) return HUMAN_GEO;
+  const lathe = (pts, seg = 18) => new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), seg);
+  const torso = lathe([[.001, -.02], [.155, -.01], [.16, .06], [.15, .16], [.165, .26], [.19, .36], [.205, .44], [.2, .5], [.17, .55], [.08, .585], [.001, .59]]); // waist → chest → shoulders
+  const pelvis = lathe([[.001, -.12], [.12, -.11], [.165, -.05], [.165, .02], [.155, .06], [.001, .07]]);
+  const limb = (r0, r1, L) => new THREE.CylinderGeometry(r1, r0, L, 12, 1).translate(0, -L / 2, 0); // tapered, hangs from its joint
+  const shoe = mergeGeometries([new THREE.BoxGeometry(.105, .07, .2).translate(0, -.035, .02), new THREE.SphereGeometry(.055, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, .9, 1.25).translate(0, -.07, .11).rotateX(0)]);
+  const sole = new THREE.BoxGeometry(.112, .025, .27).translate(0, -.083, .045);
+  const palm = mergeGeometries([new THREE.BoxGeometry(.075, .085, .03).translate(0, -.045, 0), new THREE.BoxGeometry(.07, .065, .024).translate(0, -.115, .004), new THREE.BoxGeometry(.022, .05, .022).rotateZ(.5).translate(.042, -.04, .01)]);
+  const skull = new THREE.SphereGeometry(.118, 22, 16).scale(.9, 1.06, 1), jaw = new THREE.SphereGeometry(.085, 16, 10).scale(.95, .72, .9).translate(0, -.062, .012);
+  const hairCap = new THREE.SphereGeometry(.126, 22, 12, 0, Math.PI * 2, 0, Math.PI * .5).scale(.94, 1.04, 1.05).translate(0, .012, -.006);
+  const fringe = new THREE.SphereGeometry(.124, 20, 8, -1.2, 2.4, .55, .5).scale(.96, 1.0, 1.06).translate(0, .02, .004);
+  const ear = new THREE.SphereGeometry(.028, 10, 8).scale(.45, 1, .75), eyeW = new THREE.SphereGeometry(.017, 10, 8).scale(1.2, .8, .6), iris = new THREE.SphereGeometry(.0095, 8, 6);
+  const brow = new THREE.BoxGeometry(.045, .008, .012), nose = mergeGeometries([new THREE.BoxGeometry(.02, .045, .02).rotateX(-.3), new THREE.SphereGeometry(.0125, 8, 6).translate(0, -.022, .008)]), lips = new THREE.BoxGeometry(.05, .011, .012);
+  const neck = new THREE.CylinderGeometry(.052, .06, .11, 12), collar = new THREE.TorusGeometry(.07, .016, 6, 16).rotateX(Math.PI / 2), belt = new THREE.CylinderGeometry(.162, .162, .045, 18), buckle = new THREE.BoxGeometry(.045, .032, .01);
+  const delt = new THREE.SphereGeometry(.07, 12, 10).scale(1, .9, 1);
+  return HUMAN_GEO = { torso, pelvis, limb, shoe, sole, palm, skull, jaw, hairCap, fringe, ear, eyeW, iris, brow, nose, lips, neck, collar, belt, buckle, delt,
+    thigh: limb(.1, .068, .43), calf: limb(.072, .05, .42), upper: limb(.062, .05, .29), fore: limb(.05, .038, .26), sleeveU: limb(.07, .058, .27), sleeveF: limb(.058, .05, .2) };
+}
 function makeHuman(o) {
-  const g = new THREE.Group(), M = c => new THREE.MeshStandardMaterial({ color: c, roughness: .78, metalness: 0 });
-  const skin = M(o.skin), shirt = M(o.shirt), pants = M(o.pants), shoe = M(o.shoe || 0x1f2937), hair = M(o.hair), dark = M(0x111111);
-  const cap = (r, l) => new THREE.CapsuleGeometry(r, l, 4, 10);
-  const add = (p, m) => { m.castShadow = true; p.add(m); return m; };
+  const G = humanGeo(), g = new THREE.Group(), M = (c, r = .8, m = 0) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m });
+  const skin = M(o.skin, .55), shirt = M(o.shirt, .85), pants = M(o.pants, .88), shoe = M(o.shoe || 0x1f2937, .45), sole = M(0xe5e7eb, .7), hair = M(o.hair, .65), dark = M(0x15100c, .3), white = M(0xf8fafc, .25), lipM = M(new THREE.Color(o.skin).lerp(new THREE.Color(0x9f1239), .35).getHex(), .5), beltM = M(0x1c1917, .5), metal = M(0xd4d4d8, .25, 1);
+  const jacket = o.jacket ? M(o.jacket, .7) : null, sleeve = jacket || shirt;
+  const mesh = (geo, m, par, x = 0, y = 0, z = 0) => { const k = new THREE.Mesh(geo, m); k.position.set(x, y, z); k.castShadow = true; par.add(k); return k; };
   const hips = new THREE.Group(); hips.position.y = .95; g.add(hips);
-  const pelvis = add(hips, new THREE.Mesh(cap(.16, .1), pants)); pelvis.scale.set(1.2, 1, .78);
-  const torso = new THREE.Group(); hips.add(torso);
-  const chest = add(torso, new THREE.Mesh(cap(.19, .36), shirt)); chest.position.y = .33; chest.scale.set(1.18, 1, .7);
-  if (o.apron) { const ap = add(torso, new THREE.Mesh(new THREE.BoxGeometry(.36, .55, .02), M(o.apron))); ap.position.set(0, .12, .145); }
-  if (o.jacket) { for (const s of [-1, 1]) { const j = add(torso, new THREE.Mesh(new THREE.BoxGeometry(.13, .5, .02), M(o.jacket))); j.position.set(s * .11, .36, .14); } }
-  const neck = add(torso, new THREE.Mesh(new THREE.CylinderGeometry(.055, .06, .1, 10), skin)); neck.position.y = .62;
-  const head = new THREE.Group(); head.position.y = .79; torso.add(head);
-  const skull = add(head, new THREE.Mesh(new THREE.SphereGeometry(.125, 18, 14), skin)); skull.scale.set(.92, 1.1, 1);
-  const hr = add(head, new THREE.Mesh(new THREE.SphereGeometry(.133, 18, 10, 0, Math.PI * 2, 0, Math.PI * .52), hair)); hr.position.set(0, .02, -.008); hr.scale.set(.95, 1.08, 1.05);
-  if (o.cap) { const c1 = add(head, new THREE.Mesh(new THREE.CylinderGeometry(.13, .135, .07, 16), M(o.cap))); c1.position.y = .1; const v = add(head, new THREE.Mesh(new THREE.BoxGeometry(.16, .015, .1), M(o.cap))); v.position.set(0, .075, .14); }
-  for (const s of [-1, 1]) { const e = add(head, new THREE.Mesh(new THREE.SphereGeometry(.018, 8, 6), dark)); e.position.set(s * .045, .015, .112); }
-  const nose = add(head, new THREE.Mesh(new THREE.ConeGeometry(.02, .05, 6), skin)); nose.position.set(0, -.02, .125); nose.rotation.x = Math.PI / 2;
+  mesh(G.pelvis, pants, hips, 0, .02, 0).scale.set(1, 1, .82);
+  mesh(G.belt, beltM, hips, 0, .07, 0).scale.set(1, 1, .82); mesh(G.buckle, metal, hips, 0, .07, .134);
+  const torso = new THREE.Group(); torso.position.y = .06; hips.add(torso);
+  mesh(G.torso, jacket || shirt, torso).scale.set(1, 1, .8);
+  if (jacket) { const sh = mesh(new THREE.BoxGeometry(.1, .46, .02), shirt, torso, 0, .3, .127); sh.rotation.x = -.06; mesh(G.collar, jacket, torso, 0, .575, .0).scale.set(1.3, 1, 1); }
+  else mesh(G.collar, shirt, torso, 0, .575, 0).scale.set(1.2, 1, 1);
+  if (o.apron) mesh(new THREE.BoxGeometry(.34, .55, .02), M(o.apron, .85), torso, 0, .1, .125);
+  mesh(G.neck, skin, torso, 0, .62, 0);
+  const head = new THREE.Group(); head.position.y = .75; torso.add(head);
+  mesh(G.skull, skin, head); mesh(G.jaw, skin, head);
+  for (const sx of [-1, 1]) { mesh(G.ear, skin, head, sx * .105, -.005, -.005); mesh(G.eyeW, white, head, sx * .038, .014, .104); mesh(G.iris, dark, head, sx * .038, .014, .113); mesh(G.brow, hair, head, sx * .04, .042, .11).rotation.z = sx * -.12; }
+  mesh(G.nose, skin, head, 0, -.014, .106); mesh(G.lips, lipM, head, 0, -.062, .1);
+  mesh(G.hairCap, hair, head); mesh(G.fringe, hair, head);
+  if (o.cap) { const cm = M(o.cap, .7); mesh(new THREE.SphereGeometry(.131, 18, 10, 0, Math.PI * 2, 0, Math.PI * .5).scale(.95, .9, 1.05), cm, head, 0, .03, 0); mesh(new THREE.BoxGeometry(.17, .012, .11), cm, head, 0, .045, .14).rotation.x = .12; }
   const legs = [], arms = [];
   for (const s of [-1, 1]) {
-    const hip = new THREE.Group(); hip.position.set(s * .095, -.03, 0); hips.add(hip);
-    const th = add(hip, new THREE.Mesh(cap(.072, .3), pants)); th.position.y = -.21;
+    const hip = new THREE.Group(); hip.position.set(s * .088, -.02, 0); hips.add(hip);
+    mesh(G.thigh, pants, hip);
     const knee = new THREE.Group(); knee.position.y = -.43; hip.add(knee);
-    const sh = add(knee, new THREE.Mesh(cap(.062, .3), pants)); sh.position.y = -.19;
-    const ft = add(knee, new THREE.Mesh(new THREE.BoxGeometry(.11, .08, .25), shoe)); ft.position.set(0, -.44, .05);
+    mesh(G.calf, pants, knee);
+    const ankle = new THREE.Group(); ankle.position.y = -.42; knee.add(ankle); mesh(G.shoe, shoe, ankle); mesh(G.sole, sole, ankle);
     legs.push({ hip, knee });
-    const shd = new THREE.Group(); shd.position.set(s * .25, .55, 0); torso.add(shd);
-    const up = add(shd, new THREE.Mesh(cap(.058, .22), shirt)); up.position.y = -.15;
-    const el = new THREE.Group(); el.position.y = -.31; shd.add(el);
-    const fa = add(el, new THREE.Mesh(cap(.05, .2), skin)); fa.position.y = -.14;
-    const hd = add(el, new THREE.Mesh(new THREE.SphereGeometry(.052, 10, 8), skin)); hd.position.y = -.29;
+    const shd = new THREE.Group(); shd.position.set(s * .2, .5, 0); torso.add(shd);
+    mesh(G.delt, sleeve, shd, s * .01, -.01, 0);
+    mesh(G.sleeveU, sleeve, shd, 0, -.02, 0);
+    const el = new THREE.Group(); el.position.y = -.3; shd.add(el);
+    if (jacket) mesh(G.sleeveF, jacket, el); mesh(G.fore, skin, el);
+    const wr = new THREE.Group(); wr.position.y = -.26; el.add(wr); const hand = mesh(G.palm, skin, wr); hand.scale.x = s; hand.rotation.y = s * .2;
     arms.push({ sh: shd, el });
   }
+  // a handful of draw calls per body part instead of dozens
+  for (const grp of [head, torso, hips]) vehMerge(grp);
+  for (const L of legs) { vehMerge(L.hip); vehMerge(L.knee); L.knee.children.forEach(c => { if (c.isGroup) vehMerge(c); }); }
+  for (const A of arms) { vehMerge(A.sh); vehMerge(A.el); A.el.children.forEach(c => { if (c.isGroup) vehMerge(c); }); }
   return { g, hips, torso, head, legs, arms };
 }
 function animHuman(H, ph, amp, t, air) {
@@ -6420,6 +6447,7 @@ function footTick(dt) {
   if (label !== FOOT.label) { FOOT.label = label; btn.classList.toggle('hidden', !label); btn.innerHTML = label + (isTouch || !label ? '' : ' <kbd>F</kbd>'); }
 }
 function footCam(dt) {
+  if (window.__fcam) { const f = window.__fcam(FOOT); camera.position.set(f[0], f[1], f[2]); camera.lookAt(f[3], f[4], f[5]); return; } // test close-ups
   if (FOOT.inside && FOOT.lift) { // lift ride: a fixed shot from the room at the doors
     FOOT.cam.lerp(tmpV.set(.8, 1.75, INT.D / 2 - 3.4), 1 - Math.exp(-dt * 6)); camera.position.copy(FOOT.cam); camera.up.set(0, 1, 0); camera.lookAt(0, 1.3, INT.D / 2 + .6);
     if (camera.fov !== 62) { camera.fov = 62; camera.updateProjectionMatrix(); } player.cockpit.g.visible = false; return;
@@ -7195,11 +7223,11 @@ function pedMeshes() {
   const n = LIFE.max, M = c => new THREE.MeshStandardMaterial({ color: c, roughness: .8 });
   const mk = (geo, mat) => { const m = new THREE.InstancedMesh(geo, mat, n); m.count = 0; m.castShadow = true; m.frustumCulled = false; scene.add(m); return m; };
   LIFE.meshes = {
-    torso: mk(new THREE.CapsuleGeometry(.19, .42, 3, 8).translate(0, 1.33, 0), M(0xffffff)),
+    torso: mk(humanGeo().torso.clone().scale(1, 1, .8).translate(0, 1.0, 0), M(0xffffff)), // shaped chest and waist, like the player's body
     head: mk(mergeGeometries([new THREE.SphereGeometry(.12, 10, 8).translate(0, 1.8, 0), new THREE.CylinderGeometry(.05, .05, .1, 6).translate(0, 1.66, 0)]), M(0xffffff)),
     hair: mk(new THREE.SphereGeometry(.128, 10, 6, 0, Math.PI * 2, 0, Math.PI * .5).translate(0, 1.82, -.01), M(0xffffff)),
-    legL: mk(new THREE.CapsuleGeometry(.075, .72, 3, 6).translate(0, -.43, 0), M(0xffffff)),
-    legR: mk(new THREE.CapsuleGeometry(.075, .72, 3, 6).translate(0, -.43, 0), M(0xffffff)),
+    legL: mk(new THREE.CylinderGeometry(.088, .055, .9, 8).translate(0, -.45, 0), M(0xffffff)),
+    legR: mk(new THREE.CylinderGeometry(.088, .055, .9, 8).translate(0, -.45, 0), M(0xffffff)),
     armL: mk(new THREE.CapsuleGeometry(.055, .55, 3, 6).translate(0, -.3, 0), M(0xffffff)),
     armR: mk(new THREE.CapsuleGeometry(.055, .55, 3, 6).translate(0, -.3, 0), M(0xffffff)),
     umb: mk(new THREE.ConeGeometry(.55, .25, 10, 1, true).translate(0, 2.25, 0), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .6, side: THREE.DoubleSide })),
