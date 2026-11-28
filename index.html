@@ -1816,7 +1816,7 @@ function vehBody(car, md, t, mats, isPlayer) {
     for (let k = 0; k < 6; k++) { vehBox(B, VM.dark, W + .04, 1.15, .07, 0, 2.22, -5.1 + k * 1.75); }
     vehBox(B, glassM, W - .1, 1.45, .06, 0, 2.05, L / 2 + .01); vehBox(B, VM.dark, W, .35, .08, 0, .62, L / 2 + .02); // windshield, bumper
     vehBox(B, VM.sign, 1.6, .26, .04, 0, 2.92, L / 2 + .03); vehBox(B, glassM, W - .3, .7, .05, 0, 2.3, -L / 2 - .01); vehBox(B, VM.dark, W, .35, .08, 0, .62, -L / 2 - .02);
-    for (const z of [3.6, -1.2]) vehBox(B, glassM, .05, 2.2, 1.15, W / 2 + .015, 1.55, z); // doors on the right
+    for (const z of [3.6, -1.2]) vehBox(B, glassM, .05, 2.2, 1.15, -W / 2 - .015, 1.55, z); // doors on the right (local -x)
     for (const sx of [-1, 1]) { vehBox(B, car.headMat, .38, .16, .05, sx * .92, .9, L / 2 + .03); vehBox(B, car.tailMat, .18, .5, .05, sx * 1.12, 1.0, -L / 2 - .03); vehBox(B, VM.dark, .06, .32, .22, sx * 1.36, 2.35, L / 2 - .25); }
     vehBox(B, VM.grey, 1.3, .22, 2.4, 0, 3.2, -2.5); vehBox(B, mats.plate, .52, .12, .02, 0, .9, -L / 2 - .05);
     pivot(-V.trackW, V.wheelR, 3.55, 1, false, .3); pivot(V.trackW, V.wheelR, 3.55, 1, false, .3); pivot(-V.trackW, V.wheelR, -2.95, 0, false, .34); pivot(V.trackW, V.wheelR, -2.95, 0, false, .34);
@@ -1870,7 +1870,7 @@ function vehLod(md, color) {
 function vehFall(c) { // hard hit on a bike or motorbike: you fly off and land on the road
   if (FOOT.on || settings.mode !== 'free' || typeof footExit !== 'function') return false;
   const sp = Math.hypot(c.vel.x, c.vel.z), ux = c.vel.x / (sp || 1), uz = c.vel.z / (sp || 1);
-  footExit(); FOOT.x += ux * Math.min(4, 1 + sp * .12); FOOT.z += uz * Math.min(4, 1 + sp * .12); FOOT.y = .6; FOOT.vy = 3 + Math.min(4, sp * .1); FOOT.down = 2.2; FOOT.h = Math.atan2(ux, uz);
+  footExit(); FOOT.anim = null; if (c.rider) c.rider.g.visible = true; FOOT.x += ux * Math.min(4, 1 + sp * .12); FOOT.z += uz * Math.min(4, 1 + sp * .12); FOOT.y = .6; FOOT.vy = 3 + Math.min(4, sp * .1); FOOT.down = 2.2; FOOT.h = Math.atan2(ux, uz);
   c.vel.x *= .2; c.vel.z *= .2; c.vF *= .2; shake = .6; vib([40, 30, 60]);
   flash(c.vehKind === 'bike' ? '💥 Ты слетел с велосипеда! Подойди и нажми F, чтобы сесть' : '💥 Ты вылетел из седла! Подойди к мотоциклу и нажми F', 2.6);
   return true;
@@ -1881,7 +1881,7 @@ var VNAME = { bus: 'АВТОБУС', truck: 'ГРУЗОВИК', moto: 'МОТО�
 function vehGive(model, x, z, h, color) { // a legit (job / rental) vehicle: no crime, own car stays parked
   const md = MODEL[model]; stealCar({ model, tune: Object.assign(defTune(md), { color: color != null ? color : md.def.color, pattern: 'none' }), x, z, h }); player.cfg.stolen = false; player.cfg.job = true;
 }
-function vehStreetPos(x, z) { const q = streetPoint(x, z, 0, 30) || { x, z, ax: 'z' }; const h = q.ax === 'z' ? 0 : Math.PI / 2; return { x: q.x + Math.cos(h) * LANE, z: q.z - Math.sin(h) * LANE, h }; }
+function vehStreetPos(x, z) { const q = streetPoint(x, z, 0, 30) || { x, z, ax: 'z' }; const h = q.ax === 'z' ? 0 : Math.PI / 2; return { x: q.x - Math.cos(h) * LANE, z: q.z + Math.sin(h) * LANE, h }; }
 function vehMisStart(m) {
   const p = player, T = MTYPES[m.type], s = vehStreetPos(m.x, m.z);
   if (m.type === 'bus') {
@@ -2032,6 +2032,30 @@ function garageDrive(id) {
   const s = FOOT.shop; if (!s) return; shopLeave();
   stealCar({ model: id, tune: SAVE.cars[id], x: s.dx + 4, z: s.dz, h: Math.PI / 2 }); player.cfg.stolen = false;
   SAVE.sel = MODELS.some(m => m.id === id) ? id : SAVE.sel; saveSave(); flash('🚗 ' + MODEL[id].name + ' выезжает из гаража', 2);
+}
+/* ---- San-Andreas-style entrance markers: a spinning yellow arrow over every door you can walk through ---- */
+var ENEX = { list: [], arrow: null, ring: null, colT: 0 };
+function enexSetup() {
+  if (ENEX.arrow) { scene.remove(ENEX.arrow); scene.remove(ENEX.ring); ENEX.arrow = ENEX.ring = null; } ENEX.list = [];
+  if (!CITY || !CITY.on || settings.mode !== 'free') return;
+  for (const s of SHOPS) if (s.dx != null) ENEX.list.push({ x: s.dx + (s.nx || 0) * .4, z: s.dz + (s.nz || 0) * .4, shop: s });
+  for (const m of PLACES.list) ENEX.list.push({ x: m.x, z: m.z });
+  for (const m of PROP.marks) ENEX.list.push({ x: m.x + 3, z: m.z, prop: m });
+  const n = ENEX.list.length; if (!n) return;
+  const ag = mergeGeometries([new THREE.ConeGeometry(.26, .46, 14).rotateX(Math.PI).translate(0, 0, 0), new THREE.CylinderGeometry(.1, .1, .42, 10).translate(0, .42, 0)]);
+  ENEX.arrow = new THREE.InstancedMesh(ag, new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false, transparent: true, opacity: .92 }), n);
+  ENEX.ring = new THREE.InstancedMesh(new THREE.RingGeometry(.5, .72, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false, transparent: true, opacity: .55, depthWrite: false, blending: THREE.AdditiveBlending }), n);
+  const d = new THREE.Object3D(), col = new THREE.Color(0xffd21f);
+  ENEX.list.forEach((e, k) => { d.position.set(e.x, .06, e.z); d.rotation.set(0, 0, 0); d.updateMatrix(); ENEX.ring.setMatrixAt(k, d.matrix); ENEX.ring.setColorAt(k, col); ENEX.arrow.setColorAt(k, col); });
+  for (const m of [ENEX.arrow, ENEX.ring]) { m.frustumCulled = false; m.renderOrder = 4; scene.add(m); }
+  ENEX.colT = 0;
+}
+function enexTick(dt) {
+  if (!ENEX.arrow) return; const me = FOOT.on ? { x: FOOT.x, z: FOOT.z } : player.pos, d = enexTick.d || (enexTick.d = new THREE.Object3D()), t = timeAcc, show = !FOOT.inside;
+  ENEX.arrow.visible = ENEX.ring.visible = show; if (!show) return;
+  if ((ENEX.colT -= dt) <= 0) { ENEX.colT = 2; const c = new THREE.Color(); ENEX.list.forEach((e, k) => { const open = e.shop ? shopOpen(e.shop.type) : e.prop ? CS.props.includes(e.prop.P.id) || true : true; c.setHex(open ? 0xffd21f : 0x8b93a1); ENEX.arrow.setColorAt(k, c); ENEX.ring.setColorAt(k, c); }); ENEX.arrow.instanceColor.needsUpdate = ENEX.ring.instanceColor.needsUpdate = true; }
+  ENEX.list.forEach((e, k) => { const far = Math.abs(e.x - me.x) > 160 || Math.abs(e.z - me.z) > 160; d.position.set(e.x, far ? -50 : 1.45 + Math.sin(t * 2.6 + k) * .12, e.z); d.rotation.set(0, t * 2.2 + k, 0); d.scale.setScalar(far ? 0 : 1); d.updateMatrix(); ENEX.arrow.setMatrixAt(k, d.matrix); });
+  ENEX.arrow.instanceMatrix.needsUpdate = true;
 }
 
 /* ===================== GAME (three.js) ===================== */
@@ -6167,7 +6191,7 @@ const INT = { scene: null, type: null, solids: [], cashier: null, W: 14, D: 10 }
 function buildInterior(T) {
   if (INT.scene && INT.type === T) return;
   if (INT.scene) INT.scene.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material && o.material.map) o.material.map.dispose(); });
-  const S = new THREE.Scene(), W = INT.W, D = INT.D, HH = 4; INT.scene = S; INT.type = T; INT.solids = []; INT.acts = []; INT.cashier = null;
+  const S = new THREE.Scene(), W = INT.W, D = INT.D, HH = 4; INT.scene = S; INT.type = T; INT.solids = []; INT.acts = []; INT.cashier = null; INT.elev = null;
   S.background = new THREE.Color(0x0b0d12);
   const std = (c, r = .7, m = 0) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m });
   const box = (w, h, d, m, x, y, z, solid) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); b.castShadow = b.receiveShadow = true; S.add(b); if (solid) INT.solids.push(['box', x, z, w / 2 + .25, d / 2 + .25]); return b; };
@@ -6181,9 +6205,9 @@ function buildInterior(T) {
   box(5.6, HH, .2, wm, -4.2, HH / 2, D / 2 + .1); box(5.6, HH, .2, wm, 4.2, HH / 2, D / 2 + .1); box(2.8, 1.3, .2, wm, 0, HH - .65, D / 2 + .1);
   const street = canvasTex(256, 128, (c, w, h) => { const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#0a1630'); g.addColorStop(1, '#1d2b4a'); c.fillStyle = g; c.fillRect(0, 0, w, h); for (let k = 0; k < 40; k++) { c.fillStyle = ['#ffd27a', '#ff4d8d', '#4de1ff', '#ffffff'][k % 4]; c.globalAlpha = .35 + Math.random() * .5; c.beginPath(); c.arc(Math.random() * w, 50 + Math.random() * 70, 1 + Math.random() * 3, 0, 7); c.fill(); } c.globalAlpha = 1; c.fillStyle = '#05070b'; c.fillRect(0, h - 22, w, 22); });
   for (const sx of [-4.2, 4.2]) { const win = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 2), new THREE.MeshBasicMaterial({ map: street, toneMapped: false })); win.position.set(sx, 1.9, D / 2 - .01); win.rotation.y = Math.PI; S.add(win); }
-  const door = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.7), new THREE.MeshBasicMaterial({ map: street, toneMapped: false, color: 0xbbccee })); door.position.set(0, 1.35, D / 2 + .05); door.rotation.y = Math.PI; S.add(door);
+  const door = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.7), new THREE.MeshBasicMaterial({ map: street, toneMapped: false, color: 0xbbccee })); door.position.set(0, 1.35, D / 2 + .05); door.rotation.y = Math.PI; if (T.kind !== 'home') S.add(door);
   const exitSign = new THREE.Mesh(new THREE.PlaneGeometry(1.2, .32), new THREE.MeshBasicMaterial({ map: canvasTex(256, 64, (c, w, h) => { c.fillStyle = '#065f46'; c.fillRect(0, 0, w, h); c.fillStyle = '#d1fae5'; c.font = '900 40px Arial'; c.textAlign = 'center'; c.fillText('ВЫХОД', w / 2, 46); }), toneMapped: false }));
-  exitSign.position.set(0, 3.0, D / 2 - .02); exitSign.rotation.y = Math.PI; S.add(exitSign);
+  exitSign.position.set(0, 3.0, D / 2 - .02); exitSign.rotation.y = Math.PI; if (T.kind !== 'home') S.add(exitSign);
   // light
   S.add(new THREE.HemisphereLight(0xfff4e6, 0x3a3530, 1.1));
   const lampM = new THREE.MeshBasicMaterial({ color: 0xfff1d6, toneMapped: false });
@@ -6257,15 +6281,17 @@ function footEnsureModel() {
 function canExit() { const p = player; return state === 'race' && countdown <= 0 && !p.air && Math.abs(p.vF) < 4 && !HELI.on && !JET.on && !SPACE.on && settings.mode !== 'snail' && p.finish == null && !(p.wreck > 0) && !(p.boom > 0) && !TRK.flats && !paused; }
 function footExit() {
   const p = player; footEnsureModel();
-  const rx = Math.cos(p.h), rz = -Math.sin(p.h); let best = null;
-  for (const s of [1, -1]) { const x = p.pos.x + rx * s * 1.9, z = p.pos.z + rz * s * 1.9, q = nearestSample(x, z); const sc = q.d; if (!best || sc > best.sc) best = { x, z, sc }; } // step out on the kerb side
+  const rx = Math.cos(p.h), rz = -Math.sin(p.h), dside = 1, out = p.veh ? (p.veh.wid / 2 + .9) : 1.75; // local +x is the car's left: the driver's door
+  const best = { x: p.pos.x + rx * dside * out, z: p.pos.z + rz * dside * out };
   FOOT.park = { x: p.pos.x, z: p.pos.z, h: p.h, y: p.y };
   Object.assign(FOOT, { on: true, inside: false, x: best.x, z: best.z, y: 0, vy: 0, h: p.h, v: 0, down: 0, camYaw: p.h, shop: null }); FOOT.cam.copy(camera.position);
-  scene.add(FOOT.H.g); footUI(true); vib(15);
+  scene.add(FOOT.H.g); footUI(true); vib(15); carAnimStart('exit');
   flash(isTouch ? '🚶 Джойстик слева — идти, БЕГ — бегом, свайп по экрану — камера' : '🚶 Ты на улице: W/S — идти, A/D — поворот, Shift — бег, Space — прыжок, F — действие', 3);
   if (audio) beep(300, .06, .1);
 }
-function footEnter() {
+function footEnter(now) {
+  if (!now && FOOT.on && !FOOT.inside) { if (!FOOT.anim) carAnimStart('enter'); return; }
+  if (FOOT.anim) FOOT.anim = null;
   if (FOOT.mark) FOOT.mark.visible = false; FOOT.park = null;
   FOOT.on = false; FOOT.inside = false; if (FOOT.H) FOOT.H.g.parent && FOOT.H.g.parent.remove(FOOT.H.g);
   footUI(false); shopMenu(false); snapCamera(); flash('🚗 В машине', 1); if (audio) beep(420, .06, .1);
@@ -6273,7 +6299,7 @@ function footEnter() {
 function footReset() { if (FOOT.mark) FOOT.mark.visible = false; FOOT.park = null; if (FOOT.on) { FOOT.on = false; FOOT.inside = false; if (FOOT.H && FOOT.H.g.parent) FOOT.H.g.parent.remove(FOOT.H.g); footUI(false); } shopMenu(false); const b = $('tAct'); if (b) b.classList.add('hidden'); FOOT.label = ''; }
 function fadeTo(fn) { const f = $('footFade'); f.style.transition = 'none'; f.classList.add('on'); fn(); setTimeout(() => { f.style.transition = ''; f.classList.remove('on'); }, 90); }
 function shopEnter(s) {
-  fadeTo(() => { buildInterior(s.type); FOOT.shop = s; FOOT.inside = true; Object.assign(FOOT, { x: 0, z: INT.D / 2 - 1.4, y: 0, vy: 0, h: Math.PI, v: 0, camYaw: Math.PI }); FOOT.cam.set(0, 2.2, INT.D / 2 - .4); INT.scene.add(FOOT.H.g); if (audio && audio.master.gain.value > 0) audio.master.gain.value = .18; flash(s.type.icon + ' ' + s.type.name + ' — подойди к кассе', 2); });
+  fadeTo(() => { buildInterior(s.type); FOOT.shop = s; FOOT.inside = true; Object.assign(FOOT, { x: 0, z: INT.D / 2 - 1.4, y: 0, vy: 0, h: Math.PI, v: 0, camYaw: Math.PI }); FOOT.cam.set(0, 2.2, INT.D / 2 - .4); INT.scene.add(FOOT.H.g); if (INT.elev && !NODE_TEST) liftStart('arrive'); if (audio && audio.master.gain.value > 0) audio.master.gain.value = .18; flash(s.type.kind === 'home' ? '🏠 Дома. Кровать — отдых и сохранение, шкаф — одежда' : s.type.kind === 'garage' ? '🅿 Твой гараж: подойди к машине, чтобы выехать' : s.type.icon + ' ' + s.type.name + ' — подойди к стойке', 2); });
 }
 function shopLeave() {
   const s = FOOT.shop; shopMenu(false);
@@ -6309,6 +6335,7 @@ function footAction() { if (typeof STORY !== 'undefined' && STORY.talk) return; 
 /* ---- per-frame ---- */
 function footCollide(r) {
   if (FOOT.inside) {
+    if (FOOT.lift) return;
     const W = INT.W / 2 - r, D = INT.D / 2 - r; FOOT.x = clamp(FOOT.x, -W, W); FOOT.z = clamp(FOOT.z, -D, D);
     for (const s of INT.solids) pushOut(s[0], s[1], s[2], s[3], s[4], r);
     return;
@@ -6343,7 +6370,8 @@ function footTick(dt) {
       FOOT.h += wrapA(tgt - FOOT.h) * (1 - Math.exp(-dt * 12)); steerIn = 0; fwd = 1;
     }
     const grounded = FOOT.y <= FOOT.gy + .01;
-    if (FOOT.down > 0) { FOOT.down -= dt; FOOT.v *= Math.exp(-dt * 4); }
+    if (FOOT.anim) { if (FOOT.anim.type === 'lift') liftTick(dt); else carAnimTick(dt); }
+    else if (FOOT.down > 0) { FOOT.down -= dt; FOOT.v *= Math.exp(-dt * 4); }
     else {
       FOOT.h -= steerIn * (2.6 - Math.min(1, Math.abs(FOOT.v) / 6) * .9) * dt;
       const run = keys.nitro && FOOT.stam > .03 && fwd > 0;
@@ -6354,25 +6382,27 @@ function footTick(dt) {
       if (keys.hand && grounded && !FOOT.jumpLock) { FOOT.vy = 4.8; FOOT.jumpLock = true; if (audio) beep(260, .04, .06); }
       if (!keys.hand) FOOT.jumpLock = false;
     }
-    FOOT.x += Math.sin(FOOT.h) * FOOT.v * dt; FOOT.z += Math.cos(FOOT.h) * FOOT.v * dt;
-    footCollide(.32);
+    if (!FOOT.anim) { FOOT.x += Math.sin(FOOT.h) * FOOT.v * dt; FOOT.z += Math.cos(FOOT.h) * FOOT.v * dt; footCollide(.32); }
     FOOT.gy = FOOT.inside || !MTN ? 0 : Math.max(0, terrainH(FOOT.x, FOOT.z));
-    FOOT.vy -= 13 * dt; FOOT.y += FOOT.vy * dt; if (FOOT.y < FOOT.gy) { FOOT.y = FOOT.gy; FOOT.vy = 0; }
+    if (!FOOT.anim) { FOOT.vy -= 13 * dt; FOOT.y += FOOT.vy * dt; if (FOOT.y < FOOT.gy) { FOOT.y = FOOT.gy; FOOT.vy = 0; } }
     // traffic and rivals can knock you down
-    if (!FOOT.inside && FOOT.down <= 0) for (const c of cars.concat(npcs)) {
+    if (!FOOT.inside && FOOT.down <= 0 && !FOOT.anim) for (const c of cars.concat(npcs)) {
       if (c === player || c.remote && !c.pos) continue; const dx = FOOT.x - c.pos.x, dz = FOOT.z - c.pos.z, d = Math.hypot(dx, dz);
       if (d < 2.3) { const sp = Math.hypot(c.vel.x, c.vel.z);
         if (sp > 5) { FOOT.down = 2.2; FOOT.vy = 3 + Math.min(5, sp * .12); FOOT.x += dx / d * 1.5; FOOT.z += dz / d * 1.5; FOOT.v = 0; shake = .5; vib([30, 40, 30]); flash('💥 ТЕБЯ СБИЛИ! Осторожно на дороге', 1.8); if (audio) thump(12); }
         else { FOOT.x += dx / d * (2.3 - d); FOOT.z += dz / d * (2.3 - d); } }
     }
+    if (!FOOT.anim) {
     FOOT.ph += dt * (Math.abs(FOOT.v) * 3.3 + .001);
     const amp = clamp(Math.abs(FOOT.v) / 6.4 * 1.15, 0, 1) * (FOOT.v < 0 ? .6 : 1);
     animHuman(H, FOOT.ph, Math.max(amp, Math.abs(FOOT.v) > .2 ? .45 : 0), FOOT.t, FOOT.y > FOOT.gy + .25);
     if (FOOT.crouch) { H.hips.position.y -= .3; for (const l of H.legs) { l.hip.rotation.x -= .9; l.knee.rotation.x += 1.5; } H.torso.rotation.x += .35; }
     H.g.position.set(FOOT.x, FOOT.y, FOOT.z); H.g.rotation.set(FOOT.down > 0 ? -Math.min(1.45, (2.2 - FOOT.down) * 5) * (FOOT.down > .5 ? 1 : FOOT.down / .5) : 0, FOOT.h, 0);
+    }
     if (FOOT.inside) {
       if (INT.cashier) { animHuman(INT.cashier, 0, 0, FOOT.t + 1.3, false); INT.cashier.g.rotation.y = Math.atan2(FOOT.x, FOOT.z + 3.75) * .5; INT.cashier.arms[1].sh.rotation.x = Math.hypot(FOOT.x, FOOT.z + 2) < 2.6 ? -.9 + Math.sin(FOOT.t * 6) * .25 : 0; }
-      if (Math.hypot(FOOT.x, FOOT.z - (INT.D / 2 - .6)) < 1.4) { label = '🚪 ВЫЙТИ НА УЛИЦУ'; act = shopLeave; }
+      if (INT.elev) liftIdle(dt);
+      if (!INT.elev && Math.hypot(FOOT.x, FOOT.z - (INT.D / 2 - .6)) < 1.4) { label = '🚪 ВЫЙТИ НА УЛИЦУ'; act = shopLeave; }
       else if (INT.acts && INT.acts.some(a => Math.hypot(FOOT.x - a.x, FOOT.z - a.z) < a.r)) { const a = INT.acts.find(a => Math.hypot(FOOT.x - a.x, FOOT.z - a.z) < a.r); label = a.label; act = a.fn; }
       else if (FOOT.shop && FOOT.shop.type.kind === 'garage') { }
       else if (Math.abs(FOOT.x) < 3.4 && FOOT.z < -1.4) { const home = FOOT.shop && FOOT.shop.type.kind === 'home'; label = FOOT.menu ? '✕ ЗАКРЫТЬ' : home ? '🛏 ОТДЫХ · ГАРДЕРОБ' : '🧾 МЕНЮ'; act = home ? () => FOOT.menu ? shopMenu(false) : homeMenu(FOOT.shop.P) : () => shopMenu(!FOOT.menu); }
@@ -6390,6 +6420,10 @@ function footTick(dt) {
   if (label !== FOOT.label) { FOOT.label = label; btn.classList.toggle('hidden', !label); btn.innerHTML = label + (isTouch || !label ? '' : ' <kbd>F</kbd>'); }
 }
 function footCam(dt) {
+  if (FOOT.inside && FOOT.lift) { // lift ride: a fixed shot from the room at the doors
+    FOOT.cam.lerp(tmpV.set(.8, 1.75, INT.D / 2 - 3.4), 1 - Math.exp(-dt * 6)); camera.position.copy(FOOT.cam); camera.up.set(0, 1, 0); camera.lookAt(0, 1.3, INT.D / 2 + .6);
+    if (camera.fov !== 62) { camera.fov = 62; camera.updateProjectionMatrix(); } player.cockpit.g.visible = false; return;
+  }
   const inside = FOOT.inside, dist = inside ? 3.3 : 4.4, hgt = inside ? 1.75 : 2.1;
   orbitIdle += dt; if (pads.size === 0 && orbitIdle > 1.5) { orbitYaw *= Math.exp(-dt * 2.5); orbitPitch *= Math.exp(-dt * 2.5); }
   const jRate = JOY.on ? (Math.abs(Math.atan2(JOY.x, JOY.y)) < .7 ? 1.6 : 0) : (Math.abs(FOOT.v) > .3 ? 3.5 : 1.2);
@@ -6421,6 +6455,50 @@ $('tAct').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropa
   });
   glow.instanceColor.needsUpdate = true; for (const m of [pil, glow]) { m.computeBoundingSphere(); scene.add(m); } pil.castShadow = true;
 })();
+
+/* ---- getting in and out: the door swings, you climb out / slide in ---- */
+function carDoor(c) {
+  if (c.veh || !c.body) return null; if (c.doorG) return c.doorG;
+  const g = new THREE.Group(); g.position.set(.985, .62, .92); c.body.add(g);
+  const pm = c.paintS, gm = new THREE.MeshStandardMaterial({ color: 0x1a2633, roughness: .05, metalness: .3, transparent: true, opacity: .7 });
+  const d = new THREE.Mesh(new THREE.BoxGeometry(.06, .62, 1.18), pm); d.position.set(0, -.08, -.6); g.add(d);
+  const w = new THREE.Mesh(new THREE.BoxGeometry(.035, .36, 1.0), gm); w.position.set(-.01, .42, -.66); g.add(w);
+  const hd = new THREE.Mesh(new THREE.BoxGeometry(.04, .03, .18), new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 1, roughness: .2 })); hd.position.set(.04, .05, -1.0); g.add(hd);
+  g.visible = false; c.doorG = g; return g;
+}
+const NODE_TEST = typeof process !== 'undefined' && !!(process.versions && process.versions.node);
+function carAnimStart(type) {
+  const p = player, H = FOOT.H; if (!H) return;
+  if (NODE_TEST) { if (type === 'enter') footEnter(true); return; } // logic tests run without animations
+  const rx = Math.cos(p.h), rz = -Math.sin(p.h), fx = Math.sin(p.h), fz = Math.cos(p.h), two = p.veh && p.veh.two, big = p.veh && !two;
+  const seat = two ? { x: p.pos.x, z: p.pos.z, y: .45 } : big ? { x: p.pos.x + rx * .7 + fx * (p.veh.len / 2 - 1.2), z: p.pos.z + rz * .7 + fz * (p.veh.len / 2 - 1.2), y: 1.2 } : { x: p.pos.x + rx * .38 - fx * .15, z: p.pos.z + rz * .38 - fz * .15, y: .12 };
+  const out = p.veh ? p.veh.wid / 2 + .9 : 1.75, side = { x: p.pos.x + rx * out + fx * (big ? p.veh.len / 2 - 1.2 : 0), z: p.pos.z + rz * out + fz * (big ? p.veh.len / 2 - 1.2 : 0) };
+  if (type === 'enter') { FOOT.anim = { type, t: 0, seat, side, from: { x: FOOT.x, z: FOOT.z }, door: carDoor(p), two, big }; FOOT.v = 0; }
+  else { FOOT.anim = { type, t: 0, seat, side, door: carDoor(p), two, big }; FOOT.x = seat.x; FOOT.z = seat.z; FOOT.h = p.h + Math.PI / 2; if (p.rider) p.rider.g.visible = false; }
+  if (audio && !two && !big) setTimeout(() => noiseBurst(.05, 900, 300, .12, 2, 'lowpass'), 60);
+}
+function carAnimTick(dt) {
+  const A = FOOT.anim, p = player, H = FOOT.H; A.t += dt; const t = A.t, D = A.door, sm = x => smooth(clamp(x, 0, 1));
+  let door = 0;
+  if (A.type === 'exit') {
+    // 0-.3 door opens · .2-.9 climb out · .95-1.25 door shuts
+    door = t < .95 ? sm(t / .3) : 1 - sm((t - .95) / .3);
+    const k = sm((t - .2) / .7); FOOT.x = lerp(A.seat.x, A.side.x, k); FOOT.z = lerp(A.seat.z, A.side.z, k); FOOT.y = lerp(A.seat.y || 0, 0, sm((t - .35) / .4)) + (A.two ? 0 : Math.sin(Math.PI * k) * .05);
+    FOOT.h = p.h + Math.PI / 2 * (1 - sm((t - .9) / .3)); animHuman(H, t * 7, k > 0 && k < 1 ? .8 : 0, timeAcc, false);
+    if (t > .2 && t < .6 && !A.two) { H.legs[0].hip.rotation.x = -1.1 * (1 - sm((t - .2) / .4)); H.legs[1].hip.rotation.x = -1.3 * (1 - sm((t - .3) / .4)); }
+    if (t > 1.25) { FOOT.anim = null; FOOT.y = 0; if (audio && !A.two && !A.big) noiseBurst(.12, 400, 120, .14, 1.5, 'lowpass'); }
+  } else {
+    // walk to the door · door opens · get in · door shuts · drive
+    const k0 = sm(t / .45); FOOT.x = lerp(A.from.x, A.side.x, k0); FOOT.z = lerp(A.from.z, A.side.z, k0);
+    if (t < .45) { FOOT.h = Math.atan2(A.side.x - A.from.x, A.side.z - A.from.z) || FOOT.h; animHuman(H, t * 9, .7, timeAcc, false); }
+    door = t < .4 ? 0 : t < 1.2 ? sm((t - .4) / .3) : 1 - sm((t - 1.2) / .3);
+    if (t > .6) { const k = sm((t - .6) / .55); FOOT.x = lerp(A.side.x, A.seat.x, k); FOOT.z = lerp(A.side.z, A.seat.z, k); FOOT.y = (A.seat.y || 0) * k; FOOT.h = p.h - Math.PI / 2 * (1 - k); animHuman(H, t * 6, .5, timeAcc, false); if (!A.two) { H.legs[0].hip.rotation.x = -1.2 * k; H.legs[1].hip.rotation.x = -1.2 * k; H.legs[0].knee.rotation.x = 1.3 * k; H.legs[1].knee.rotation.x = 1.3 * k; } }
+    if (t > 1.15 && !A.two) H.g.visible = false;
+    if (t > 1.5 || (A.two && t > 1.1)) { H.g.visible = true; if (audio && !A.two && !A.big) noiseBurst(.12, 400, 120, .14, 1.5, 'lowpass'); footEnter(true); if (p.rider) p.rider.g.visible = true; if (D) D.visible = false; return; }
+  }
+  if (D) { D.visible = door > .01; D.rotation.y = -door * 1.15; }
+  H.g.position.set(FOOT.x, FOOT.y, FOOT.z); H.g.rotation.set(0, FOOT.h, 0);
+}
 
 /* ================= OPEN CITY: street grid, traffic lights, street traffic, parked cars, police & wanted level ================= */
 var CITY = { on: !!(TRK.open && window.__GRID), G: window.__GRID || null, phase: 0, phT: 0, stars: 0, evT: 0, chaseT: 0, bustT: 0, blockT: 20, cops: [], traffic: [], heli: null, blocks: [], parked: [], parkI: null, lightI: null, lastCrime: 0 };
@@ -6528,7 +6606,7 @@ function gridCar(kind) {
 function gridSpawn(c, near, dmin, dmax) {
   const p = streetPoint(near.x, near.z, dmin, dmax); if (!p) return false;
   const dir = Math.random() < .5 ? 1 : -1, h = p.ax === 'z' ? (dir > 0 ? 0 : Math.PI) : (dir > 0 ? Math.PI / 2 : -Math.PI / 2);
-  const rx = Math.cos(h), rz = -Math.sin(h), lane = c.cop && c.chase ? 0 : LANE;
+  const rx = -Math.cos(h), rz = Math.sin(h), lane = c.cop && c.chase ? 0 : LANE; // (rx,rz) = the driver's right: traffic keeps right
   placeCarAt(c, p.x + rx * lane, p.z + rz * lane, h, c.traffic ? 9 : 14);
   c.nav = { ax: p.ax, line: p.line, dir, turn: null, stuck: 0, rev: 0 };
   return true;
@@ -6544,7 +6622,7 @@ function driveGrid(c, dt, tgtSpeed, chooseTurn) {
     if (n.turn !== 'S') { const cross = nx, right = n.turn === 'R'; const nh = h0 + (right ? -Math.PI / 2 : Math.PI / 2); n.ax = n.ax === 'x' ? 'z' : 'x'; n.dir = Math.round(n.ax === 'z' ? Math.cos(nh) : Math.sin(nh)) || 1; n.line = cross; }
     n.turn = null;
   }
-  const h1 = n.ax === 'z' ? (n.dir > 0 ? 0 : Math.PI) : (n.dir > 0 ? Math.PI / 2 : -Math.PI / 2), rx = Math.cos(h1), rz = -Math.sin(h1);
+  const h1 = n.ax === 'z' ? (n.dir > 0 ? 0 : Math.PI) : (n.dir > 0 ? Math.PI / 2 : -Math.PI / 2), rx = -Math.cos(h1), rz = Math.sin(h1);
   const lane = c.cop && c.chase ? 0 : LANE, ahead = 9 + Math.max(0, c.vF) * .5;
   let tx, tz; if (n.ax === 'z') { tx = n.line + rx * lane; tz = c.pos.z + Math.cos(h1) * ahead; } else { tz = n.line + rz * lane; tx = c.pos.x + Math.sin(h1) * ahead; }
   steerTo(c, tx, tz, dt);
@@ -6674,7 +6752,7 @@ function citySetup() {
   if (!CITY.on || settings.mode !== 'free') return;
   const nT = curQ === 'low' ? 14 : curQ === 'mid' ? 20 : 26;
   for (let k = 0; k < nT; k++) { const c = gridCar(k < 2 ? 'cop' : 'traffic'); if (k < 2) { c.cop = true; c.patrol = true; c.lightR.visible = c.lightB.visible = false; c.police = false; } if (!gridSpawn(c, player.pos, 60, 330)) gridSpawn(c, player.pos, 60, 500); CITY.traffic.push(c); }
-  lifeSetup(); placeMarks(); vehRentSetup(); fuelStations(); econSetup(); vehPlacesSetup(); storySetup(); radioSetup(); rndEvSetup(); DAY.t = settings.tod === 'day' ? 12 : settings.tod === 'sunset' ? 19.6 : 21.5; DAY.wxT = 180;
+  lifeSetup(); placeMarks(); vehRentSetup(); fuelStations(); econSetup(); vehPlacesSetup(); enexSetup(); storySetup(); radioSetup(); rndEvSetup(); DAY.t = settings.tod === 'day' ? 12 : settings.tod === 'sunset' ? 19.6 : 21.5; DAY.wxT = 180;
 }
 const _m4 = new THREE.Matrix4();
 function cityTick(dt, racing) {
@@ -6827,7 +6905,7 @@ function startStreetRace(m, online) {
   const p = player, i0 = m.i ?? nearestSample(p.pos.x, p.pos.z).i, len = Math.round(2200 / DS), fin = (i0 + len) % N;
   if (NET.race && !online) netSend({ t: 'frace', id: NET.myId, i0 });
   const slot = NET.race ? Math.max(0, [...NET.players.keys()].sort().indexOf(NET.myId)) : 0, lat0 = [-3, 3, -7.5, 7.5][slot] ?? -3;
-  if (FOOT.on) footEnter();
+  if (FOOT.on) footEnter(true);
   placeCarAt(p, PX[i0] + NX[i0] * lat0, PZ[i0] + NZ[i0] * lat0, Math.atan2(TX[i0], TZ[i0]));
   MIS.on = true; MIS.type = 'race'; MIS.from = MIS.from || null; MIS.online = !!NET.race; MIS.netFin = [];
   const lat = [3, -7.5, 7.5];
@@ -6886,6 +6964,7 @@ function cityAction() {
 }
 function misTick(dt) {
   if (!CITY || !CITY.on || settings.mode !== 'free' || state !== 'race') return;
+  enexTick(dt);
   const p = player, me = FOOT.on ? { x: FOOT.x, z: FOOT.z } : p.pos;
   const fade = g => { const d = Math.hypot(camera.position.x - g.position.x, camera.position.z - g.position.z); g.userData.cyl.material.opacity = clamp((d - 5) / 30, .04, .55); };
   if (MIS.dest && MIS.dest.visible) fade(MIS.dest);
@@ -7083,6 +7162,11 @@ function routeRibbon(dt) {
   RADAR.rib.geometry.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); RADAR.rib.geometry.attributes.position.needsUpdate = true;
 }
 window.__sr.radar = () => ({ vis: RADAR.rib && RADAR.rib.visible, n: RADAR.rib && RADAR.rib.geometry.attributes.position ? RADAR.rib.geometry.attributes.position.count : 0, first: RADAR.rib && RADAR.rib.geometry.attributes.position ? Array.from(RADAR.rib.geometry.attributes.position.array.slice(0, 6)).map(v => +v.toFixed(1)) : null, route: RADAR.route, me: [player.pos.x, player.pos.z].map(v => +v.toFixed(1)), inScene: !!(RADAR.rib && RADAR.rib.parent) });
+window.__sr.home = () => { const m = PROP.marks.find(q => q.P.kind === 'flat'); if (!CS.props.includes(m.P.id)) CS.props.push(m.P.id); if (!FOOT.on) footExit(); FOOT.anim = null; FOOT.x = m.x + 1; FOOT.z = m.z; const a = propAction(); if (a) a[1](); return !!a; };
+window.__sr.lift = () => INT.elev && { mode: INT.elev.mode, s: +INT.elev.s.toFixed(2), floor: INT.elev.floor, z: +FOOT.z.toFixed(1), inside: FOOT.inside };
+window.__sr.liftLeave = () => liftStart('leave');
+window.__sr.nearShop = () => { const s = SHOPS.find(q => q.dx != null && shopOpen(q.type)); if (!FOOT.on) footExit(); FOOT.anim = null; FOOT.x = s.dx + s.nx * 6; FOOT.z = s.dz + s.nz * 6; FOOT.h = Math.atan2(-s.nx, -s.nz); FOOT.camYaw = FOOT.h; return [s.dx, s.dz]; };
+window.__sr.toEnex = k => { const e = ENEX.list[k || 0]; if (!FOOT.on) footExit(); FOOT.anim = null; FOOT.x = e.x + 6; FOOT.z = e.z + .5; FOOT.h = -Math.PI / 2; FOOT.camYaw = FOOT.h; return [e.x, e.z, ENEX.list.length, !!e.shop]; };
 
 /* ================= LIVING CITY: pedestrians with goals, districts, storms & fog, opening hours ================= */
 var LIFE = { peds: [], meshes: null, max: 110, district: '', distT: 0, talkT: 6, fog: 0, storm: 0, boltT: 8, flashK: 0 };
@@ -7216,7 +7300,7 @@ function lifeTick(dt) {
       for (const c of npcs.concat([player])) if (c.vehKind === 'bus' && Math.abs(c.vF) < 1.6 && Math.hypot(c.pos.x - p.x, c.pos.z - p.z) < 13) { p.state = 'board'; p.bus = c; p.t = 0; break; }
       if (p.state === 'stop' && p.stopT <= 0) { p.state = 'walk'; p.ax = 'z'; p.line = p.stop[0] - .6; p.dir = Math.random() < .5 ? 1 : -1; p.t = 0; }
     }
-    else if (p.state === 'board') { const c = p.bus, door = { x: c.pos.x + Math.cos(c.h) * 1.4 + Math.sin(c.h) * 3, z: c.pos.z - Math.sin(c.h) * 1.4 + Math.cos(c.h) * 3 }, dx = door.x - p.x, dz = door.z - p.z, l = Math.hypot(dx, dz); spd = 2.2;
+    else if (p.state === 'board') { const c = p.bus, door = { x: c.pos.x - Math.cos(c.h) * 1.4 + Math.sin(c.h) * 3, z: c.pos.z + Math.sin(c.h) * 1.4 + Math.cos(c.h) * 3 }, dx = door.x - p.x, dz = door.z - p.z, l = Math.hypot(dx, dz); spd = 2.2;
       if (l < .7 || p.t > 6 || Math.abs(c.vF) > 3) { p.hidden = true; p.indoor = 1; if (c === player && typeof MIS !== 'undefined' && MIS.on && MIS.type === 'bus') MIS.boarded = (MIS.boarded || 0) + 1; continue; } vx = dx / l; vz = dz / l; }
     else if (p.state === 'talk') { if (p.t > p.tLen) { p.state = 'walk'; p.t = 0; } }
     else if (p.state === 'wait') { const crossAx = p.cross.ax; if (greenFor(crossAx === 'x' ? 'z' : 'x') && p.t > 1) { p.state = 'cross'; p.t = 0; } } // pedestrians cross while the parallel traffic has green
@@ -7480,7 +7564,7 @@ function propAction() {
   for (const m of PROP.marks) if (Math.hypot(me.x - m.x, me.z - m.z) < 7 && (FOOT.on || Math.abs(player.vF) < 3)) {
     const P = m.P, own = CS.props.includes(P.id);
     if (!own) return ['🔑 КУПИТЬ: ' + P.name + ' · ' + fmtM(P.price) + ' 💰', () => { if (!pay(P.price, 'Покупка: ' + P.name)) return; CS.props.push(P.id); csSave(); m.g.userData.cyl.material.color.set(0x60a5fa); flash('🔑 ' + P.name + ' — теперь твоя!', 2.6); EV.emit('property', { P }); REP.add(5, 'Своё жильё'); }];
-    if (P.kind === 'flat') return FOOT.on ? ['🏠 ЗАЙТИ ДОМОЙ', () => { const T = { id: 'home', name: P.name, icon: '🏠', col: '#1d4ed8', acc: '#bfdbfe', wall: P.id === 'pent_cbd' ? 0xe7e5e4 : 0x8b7355, floor: P.id === 'pent_cbd' ? ['#d6d3d1', '#e7e5e4'] : ['#8b5a2b', '#7a4e25'], kind: 'home', items: [] }; shopEnter({ type: T, P, dx: m.x, dz: m.z, nx: 1, nz: 0, h: Math.PI / 2 }); }] : ['🏠 ДОМОЙ: ' + P.name, () => homeMenu(P)];
+    if (P.kind === 'flat') return FOOT.on ? ['🏠 ЗАЙТИ ДОМОЙ', () => { const T = { id: 'home', name: P.name, icon: '🏠', col: '#1d4ed8', acc: '#bfdbfe', wall: P.id === 'pent_cbd' ? 0xe7e5e4 : 0x8b7355, floor: P.id === 'pent_cbd' ? ['#d6d3d1', '#e7e5e4'] : ['#8b5a2b', '#7a4e25'], kind: 'home', floorN: P.id === 'pent_cbd' ? 24 : P.id === 'flat_res' ? 7 : 3, items: [] }; shopEnter({ type: T, P, dx: m.x, dz: m.z, nx: 1, nz: 0, h: Math.PI / 2 }); }] : ['🏠 ДОМОЙ: ' + P.name, () => homeMenu(P)];
     if (P.kind === 'garage' && !FOOT.on) return ['🅿 ГАРАЖ: оставить машину', () => garageStore()];
     if (P.kind === 'garage' && FOOT.on) return ['🅿 ЗАЙТИ В ГАРАЖ', () => shopEnter({ type: { id: 'garage', name: P.name, icon: '🅿', col: '#374151', acc: '#facc15', wall: 0x52525b, floor: ['#71717a', '#52525b'], kind: 'garage', items: [] }, P, dx: m.x, dz: m.z, nx: 1, nz: 0, h: Math.PI / 2 })];
   }
@@ -7653,8 +7737,51 @@ function homeInterior(S, T, std, box) { // your apartment: bed, sofa, TV, wardro
   box(3, .9, .6, std(0xe5e7eb, .4), -1, .45, -D / 2 + .4, true); box(3, .05, .65, std(0x111827, .3), -1, .92, -D / 2 + .4);
   const rug = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 2.2), std(0x9d174d, 1)); rug.rotation.x = -Math.PI / 2; rug.position.set(2.8, .01, -.6); S.add(rug);
   const lamp = new THREE.PointLight(0xffd9a8, 10, 8, 1.6); lamp.position.set(-4.8, 2, -3.5); S.add(lamp);
+  liftBuild(S, std, box, T.floorN || 5);
   S.add(FOOT.H.g);
 }
+/* ---- the lift: you arrive by it and leave by it, doors slide, the floor counter runs ---- */
+function liftBuild(S, std, box, floorN) {
+  const D = INT.D, z0 = D / 2, steel = std(0xc0c6ce, .25, .9), dark = std(0x30343a, .5, .4);
+  for (const sx of [-1.2, 1.2]) box(.4, 2.75, .22, std(0x8b7355, .85), sx, 1.375, z0 + .1); // fill the old door gap around the lift
+  box(2.9, .12, .3, dark, 0, 2.78, z0 + .05); for (const sx of [-1.05, 1.05]) box(.1, 2.75, .3, dark, sx, 1.375, z0 + .05);
+  // cabin behind the doors
+  box(2.0, .05, 2.1, std(0x3f3f46, .6), 0, .02, z0 + 1.2); box(2.0, .05, 2.1, std(0xe5e7eb, .5), 0, 2.6, z0 + 1.2);
+  box(.06, 2.6, 2.1, steel, -1.0, 1.3, z0 + 1.2); box(.06, 2.6, 2.1, steel, 1.0, 1.3, z0 + 1.2); box(2.0, 2.6, .06, std(0x9ca3af, .15, .95), 0, 1.3, z0 + 2.25);
+  const cl = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 1.2), new THREE.MeshBasicMaterial({ color: 0xfff7e6, toneMapped: false })); cl.rotation.x = Math.PI / 2; cl.position.set(0, 2.57, z0 + 1.2); S.add(cl);
+  const pl = new THREE.PointLight(0xfff1d6, 4, 4, 1.5); pl.position.set(0, 2.3, z0 + 1.2); S.add(pl);
+  box(.04, .5, .2, std(0x111827, .3), .96, 1.2, z0 + .6); for (let k = 0; k < 4; k++) { const b = new THREE.Mesh(new THREE.CircleGeometry(.025, 10), new THREE.MeshBasicMaterial({ color: 0xfde68a, toneMapped: false })); b.position.set(.935, 1.05 + k * .1, z0 + .6); b.rotation.y = -Math.PI / 2; S.add(b); }
+  const L = box(1.0, 2.6, .05, steel, -.5, 1.3, z0 + .14), R = box(1.0, 2.6, .05, steel, .5, 1.3, z0 + .14);
+  const cv = document.createElement('canvas'); cv.width = 128; cv.height = 48; const ctx = cv.getContext('2d'), tex = new THREE.CanvasTexture(cv);
+  const ind = new THREE.Mesh(new THREE.PlaneGeometry(.6, .22), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false })); ind.position.set(0, 3.02, z0 - .02); ind.rotation.y = Math.PI; S.add(ind);
+  INT.elev = { L, R, s: 0, ctx, tex, floor: 1, top: floorN, mode: null, t: 0 }; liftPaint(1, 0);
+  INT.acts.push({ x: 0, z: D / 2 - 1.1, r: 1.5, label: '🛗 ЛИФТ: ВНИЗ, НА УЛИЦУ', fn: () => liftStart('leave') });
+}
+function liftPaint(f, dir) { const E = INT.elev; if (!E) return; const c = E.ctx; c.fillStyle = '#0b0f16'; c.fillRect(0, 0, 128, 48); c.fillStyle = '#f59e0b'; c.font = '900 34px Arial'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText((dir > 0 ? '▲ ' : dir < 0 ? '▼ ' : '') + f, 64, 26); E.tex.needsUpdate = true; }
+function liftStart(mode) {
+  const E = INT.elev; if (!E || E.mode) return; E.mode = mode; E.t = 0; FOOT.lift = true; FOOT.anim = { type: 'lift' }; FOOT.v = 0;
+  if (mode === 'arrive') { E.s = 0; FOOT.x = 0; FOOT.z = INT.D / 2 + 1.2; FOOT.h = Math.PI; FOOT.camYaw = Math.PI; E.floor = 1; liftPaint(1, 1); }
+  if (audio) beep(mode === 'leave' ? 700 : 520, .08, .08);
+}
+function liftTick(dt) {
+  const E = INT.elev, H = FOOT.H; if (!E || !E.mode) { FOOT.anim = null; FOOT.lift = false; return; }
+  E.t += dt; const t = E.t, sm = x => smooth(clamp(x, 0, 1)), z0 = INT.D / 2; let walk = 0;
+  if (E.mode === 'arrive') { // ride up · ding · doors open · step out
+    const f = Math.min(E.top, 1 + Math.floor(t / 1.4 * (E.top - 1))); if (f !== E.floor) { E.floor = f; liftPaint(f, f < E.top ? 1 : 0); if (audio) beep(300 + f * 8, .02, .03); }
+    if (t > 1.4 && !E.ding) { E.ding = 1; liftPaint(E.top, 0); if (audio) { beep(1320, .25, .09); setTimeout(() => beep(990, .35, .08), 180); } }
+    E.s = sm((t - 1.6) / .8); if (t > 2.3) { const k = sm((t - 2.3) / .9); FOOT.z = lerp(z0 + 1.2, z0 - 1.3, k); walk = k < 1 ? .6 : 0; }
+    if (t > 3.3) { E.mode = null; E.ding = 0; E.closeT = 1.5; FOOT.anim = null; FOOT.lift = false; }
+  } else { // doors open · walk in · turn · doors shut · ride down · street
+    E.s = Math.max(E.s, sm(t / .6)); if (t > .5 && t < 1.5) { const k = sm((t - .5) / .9); FOOT.z = lerp(Math.min(FOOT.z, z0 - .9), z0 + 1.2, k); FOOT.x = lerp(FOOT.x, 0, .2); FOOT.h = 0; walk = .6; }
+    if (t > 1.5) FOOT.h = lerp(0, Math.PI, sm((t - 1.5) / .4));
+    if (t > 1.9) E.s = 1 - sm((t - 1.9) / .7);
+    if (t > 2.6) { const f = Math.max(1, E.top - Math.floor((t - 2.6) / 1.3 * (E.top - 1))); if (f !== E.floor) { E.floor = f; liftPaint(f, -1); if (audio) beep(300 + f * 8, .02, .03); } }
+    if (t > 4.0) { E.mode = null; FOOT.anim = null; FOOT.lift = false; liftPaint(1, 0); shopLeave(); return; }
+  }
+  E.L.position.x = -.5 - E.s * .98; E.R.position.x = .5 + E.s * .98;
+  FOOT.ph += dt * walk * 6; animHuman(H, FOOT.ph, walk, FOOT.t, false); H.g.position.set(FOOT.x, 0, FOOT.z); H.g.rotation.set(0, FOOT.h, 0);
+}
+function liftIdle(dt) { const E = INT.elev; if (!E || E.mode) return; if (E.closeT > 0) { E.closeT -= dt; if (E.closeT <= 0) E.closeTo = 1; } if (E.closeTo) { E.s = Math.max(0, E.s - dt * 1.4); if (!E.s) E.closeTo = 0; E.L.position.x = -.5 - E.s * .98; E.R.position.x = .5 + E.s * .98; } }
 
 /* ================= STORY: «Неоновый город» — characters, dialogues with choices, relations, branches, three endings ================= */
 const CAST = {
