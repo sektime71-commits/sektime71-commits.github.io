@@ -489,6 +489,10 @@ body.touch #sub{font-size:13px!important;top:20%}
 #sub:empty{display:none}
 #feed{opacity:.72}#feed>*{font-size:12px!important;padding:3px 9px!important}
 #district{font-size:18px!important;opacity:0}
+#footHpW{display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 25px);width:160px;height:7px;border-radius:9px;background:rgba(0,0,0,.45);overflow:hidden;z-index:30}#footHp{height:100%;width:100%;background:linear-gradient(90deg,#dc2626,#f87171)}
+body.foot #footHpW{display:block}
+#hunger{display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 38px);font:800 12px system-ui;color:#fde68a;text-shadow:0 1px 4px #000;z-index:30;pointer-events:none}
+#wasted{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:rgba(80,0,0,.0);pointer-events:none;opacity:0;transition:opacity .6s}#wasted.on{opacity:1;background:rgba(60,0,0,.45)}#wasted b{font:900 46px 'Russo One',system-ui;color:#f1f5f9;letter-spacing:3px;text-shadow:0 4px 20px #000}
 </style>
 <link rel="preconnect" href="https://cdn.jsdelivr.net"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Russo+One&display=swap" rel="stylesheet">
@@ -638,7 +642,7 @@ body.touch #sub{font-size:13px!important;top:20%}
 </div>
 <div class="ib hidden" id="bPause">⏸</div><div class="ib hidden" id="bCam">🎥</div><div class="ib hidden" id="bReset">↺</div>
 <div class="ib hidden" id="bZin">＋</div><div class="ib hidden" id="bZout">－</div>
-<div id="airHint" class="hidden"></div><div id="tAct" class="hidden"></div><div id="stars"></div><div id="bustW"><div id="bustBar"></div></div><div id="mis" class="hidden"></div><div id="gps" class="hidden"><i>➤</i><span></span></div><div id="clock" class="hidden"></div><div id="district"></div><div id="dlg" class="hidden"></div><div id="cineBars"><i></i><i></i></div><div id="phoneBtn">📱</div><div id="radioBtn">🌆</div><div id="phone" class="hidden"><div class="phFrame"><div id="phoneScr"></div><div id="phClose">━━━</div></div></div><div id="fuelW"><span>⛽</span><div><i id="fuelBar"></i></div></div><div id="footFade"></div><div id="shopMenu" class="hidden"></div><div id="footStamW"><div id="footStam"></div></div><div id="reticle"></div>
+<div id="airHint" class="hidden"></div><div id="tAct" class="hidden"></div><div id="footHpW"><div id="footHp"></div></div><div id="hunger"></div><div id="wasted"><b>В БОЛЬНИЦЕ</b></div><div id="stars"></div><div id="bustW"><div id="bustBar"></div></div><div id="mis" class="hidden"></div><div id="gps" class="hidden"><i>➤</i><span></span></div><div id="clock" class="hidden"></div><div id="district"></div><div id="dlg" class="hidden"></div><div id="cineBars"><i></i><i></i></div><div id="phoneBtn">📱</div><div id="radioBtn">🌆</div><div id="phone" class="hidden"><div class="phFrame"><div id="phoneScr"></div><div id="phClose">━━━</div></div></div><div id="fuelW"><span>⛽</span><div><i id="fuelBar"></i></div></div><div id="footFade"></div><div id="shopMenu" class="hidden"></div><div id="footStamW"><div id="footStam"></div></div><div id="reticle"></div>
 <div id="keyHint" class="hidden"><span><kbd>W</kbd><kbd>↑</kbd> газ</span><span><kbd>S</kbd><kbd>↓</kbd> тормоз</span><span><kbd>A</kbd><kbd>D</kbd> руль</span><span><kbd>Space</kbd> дрифт</span><span><kbd>Shift</kbd><kbd>Q</kbd> нитро</span><span><kbd>C</kbd> камера</span><span><kbd>R</kbd> на трассу</span><span><kbd>H</kbd> сигнал</span><span><kbd>Esc</kbd> пауза</span></div>
 <div id="err" class="hidden"></div>
 </div>
@@ -1870,7 +1874,7 @@ function vehLod(md, color) {
 function vehFall(c) { // hard hit on a bike or motorbike: you fly off and land on the road
   if (FOOT.on || settings.mode !== 'free' || typeof footExit !== 'function') return false;
   const sp = Math.hypot(c.vel.x, c.vel.z), ux = c.vel.x / (sp || 1), uz = c.vel.z / (sp || 1);
-  footExit(); FOOT.anim = null; if (c.rider) c.rider.g.visible = true; FOOT.x += ux * Math.min(4, 1 + sp * .12); FOOT.z += uz * Math.min(4, 1 + sp * .12); FOOT.y = .6; FOOT.vy = 3 + Math.min(4, sp * .1); FOOT.down = 2.2; FOOT.h = Math.atan2(ux, uz);
+  footExit(); FOOT.anim = null; if (c.rider) c.rider.g.visible = true; rpDamage(12 + sp * 1.1, c.vehKind === 'bike' ? 'Падение с велосипеда' : 'Падение с мотоцикла'); FOOT.x += ux * Math.min(4, 1 + sp * .12); FOOT.z += uz * Math.min(4, 1 + sp * .12); FOOT.y = .6; FOOT.vy = 3 + Math.min(4, sp * .1); FOOT.down = 2.2; FOOT.h = Math.atan2(ux, uz);
   c.vel.x *= .2; c.vel.z *= .2; c.vF *= .2; shake = .6; vib([40, 30, 60]);
   flash(c.vehKind === 'bike' ? '💥 Ты слетел с велосипеда! Подойди и нажми F, чтобы сесть' : '💥 Ты вылетел из седла! Подойди к мотоциклу и нажми F', 2.6);
   return true;
@@ -1964,6 +1968,10 @@ function placeTypes() {
       items: [['Сдаться и заплатить штраф', () => 300 + stars() * 450, () => { clearStars('🚔 Ты сдался. Розыск снят'); REP.add(-1); feed('🚔 Штраф оплачен, розыск снят', 'gold'); }, 'снимает все звёзды розыска', () => stars() ? '' : '🚔 «Вы не в розыске. Хорошего дня»'],
         ['Справка о хорошем поведении', 1500, () => { REP.add(6, 'Справка из полиции'); }, '+6 к репутации в городе'],
         ['Заявить о краже машины', 0, () => { flash('🚔 «Заявление принято. Будем искать»', 2); }, 'просто поговорить с дежурным']] },
+    hospital: { id: 'hospital', name: 'Больница', icon: '🏥', col: '#0e7490', acc: '#cffafe', wall: 0xe2e8f0, floor: ['#e2e8f0', '#cbd5e1'], kind: 'hospital', special: hospitalRoom,
+      items: [['Лечение', () => 60 + Math.round((100 - VIT.hp) * 4), () => { VIT.hp = 100; csSave(); }, 'здоровье 100%', () => VIT.hp >= 99 ? '🏥 «Вы абсолютно здоровы»' : ''],
+        ['Аптечка с собой', 250, () => { VIT.med++; csSave(); }, '+50 здоровья в любой момент: телефон → «Я»'],
+        ['Обед в столовой', 90, () => { rpEat(1, 10); csSave(); }, 'сытость 100%']] },
     service: { id: 'service', name: 'Автосервис', icon: '🔧', col: '#c2410c', acc: '#fed7aa', wall: 0x57534e, floor: ['#78716c', '#57534e'], kind: 'service', special: serviceRoom,
       items: [['Полный ремонт', () => 150 + Math.round((P().dmg || 0) * 14), () => { repairWear(P(), true); try { saveWear(P()); } catch (_) { } flash('🔧 Машина как с завода', 2); }, 'вмятины, стёкла, фары, грязь', () => (P().dmg || 0) < 1 && !dmgState(P()).dents.length ? '🔧 «Машина целая, чинить нечего»' : ''],
         ['Мойка', 80, () => { dmgState(P()).dirt = 0; applyWearLook(P()); }, 'смоет грязь'],
@@ -1974,7 +1982,7 @@ function placeTypes() {
 function vehPlacesSetup() {
   for (const m of PLACES.list) scene.remove(m.g); PLACES.list = [];
   if (!CITY || !CITY.on || settings.mode !== 'free') return;
-  const C = CITY.G, TY = placeTypes(), want = [['police', 'cbd'], ['police', 'old'], ['service', 'ind'], ['service', 'res'], ['service', 'bay']];
+  const C = CITY.G, TY = placeTypes(), want = [['police', 'cbd'], ['police', 'old'], ['service', 'ind'], ['service', 'res'], ['service', 'bay'], ['hospital', 'res'], ['hospital', 'cbd']];
   for (const [ty, dist] of want) {
     let q = null; for (let t = 0; t < 220 && !q; t++) { const r = streetPoint(C.CX, C.CZ, 60, C.R - 80); if (r && districtAt(r.x, r.z).id === dist && MIS.marks.concat(PROP.marks, PLACES.list).every(m => Math.hypot(m.x - r.x, m.z - r.z) > 70)) q = r; }
     if (!q) continue; const T = TY[ty], g = makeBeacon(ty === 'police' ? 0x3b82f6 : 0xf97316, T.icon, 12); g.position.set(q.x, 0, q.z);
@@ -2956,6 +2964,7 @@ function handleEvents(c) {
     const v = c.evHit, fx = Math.sin(c.h), fz = Math.cos(c.h);
     if ((c.traffic || c.police) && player && Math.hypot(c.pos.x - player.pos.x, c.pos.z - player.pos.z) < 7) player.evHitNpc = (player.evHitNpc || 0) + (c.police ? .3 : .18);
     for (let k = 0; k < Math.min(18, v); k++) spark(c.pos.x + fx * 1.8, .6, c.pos.z + fz * 1.8, c.vel.x * .3, c.vel.z * .3);
+    if (me && v > 16 && OPEN && typeof rpDamage === 'function') rpDamage((v - 16) * 2.2, 'Авария');
     if (me) { shake = Math.max(shake, Math.min(1, v * .06)); thump(v * 1.5); vib(Math.min(80, v * 4)); if (audio) crunch(Math.min(1, v / 20)); if (v > 9) flash('💥 УДАР! Повреждения ' + Math.min(99, Math.round(c.dmg || 0)) + '%', .9); }
     c.evHit = 0;
   }
@@ -6349,6 +6358,7 @@ function buyItem(it) {
   if (!SAVE.unlimited && SAVE.coins < price) { flash('Не хватает ' + (price - SAVE.coins) + ' 💰', 1.5); if (audio) beep(200, .1, .1); return; }
   if (!SAVE.unlimited) SAVE.coins -= price; saveSave(); try { updateCoins(); } catch (_) { }
   if (eff === 'stam' || eff === 'nitro30') FOOT.stam = 1;
+  if (typeof VIT !== 'undefined') { if (eff === 'stam') rpEat(.45, 12); if (eff === 'nitro30') rpEat(.12, 3); }
   if (eff === 'nitro30') player.nitro = Math.min(1, player.nitro + .3);
   if (eff === 'nitro') player.nitro = 1;
   if (eff === 'repair') { repairWear(player, false); }
@@ -6416,7 +6426,7 @@ function footTick(dt) {
     if (!FOOT.inside && FOOT.down <= 0 && !FOOT.anim) for (const c of cars.concat(npcs)) {
       if (c === player || c.remote && !c.pos) continue; const dx = FOOT.x - c.pos.x, dz = FOOT.z - c.pos.z, d = Math.hypot(dx, dz);
       if (d < 2.3) { const sp = Math.hypot(c.vel.x, c.vel.z);
-        if (sp > 5) { FOOT.down = 2.2; FOOT.vy = 3 + Math.min(5, sp * .12); FOOT.x += dx / d * 1.5; FOOT.z += dz / d * 1.5; FOOT.v = 0; shake = .5; vib([30, 40, 30]); flash('💥 ТЕБЯ СБИЛИ! Осторожно на дороге', 1.8); if (audio) thump(12); }
+        if (sp > 5) { rpDamage(Math.min(75, 10 + sp * 2.3), 'Тебя сбила машина'); FOOT.down = 2.2; FOOT.vy = 3 + Math.min(5, sp * .12); FOOT.x += dx / d * 1.5; FOOT.z += dz / d * 1.5; FOOT.v = 0; shake = .5; vib([30, 40, 30]); flash('💥 ТЕБЯ СБИЛИ! Осторожно на дороге', 1.8); if (audio) thump(12); }
         else { FOOT.x += dx / d * (2.3 - d); FOOT.z += dz / d * (2.3 - d); } }
     }
     if (!FOOT.anim) {
@@ -6665,7 +6675,7 @@ function trafficTick(c, dt) {
   let vT = r.vT;
   if (r.dNext > 8 && r.dNext < 24 && !greenFor(c.nav.ax)) vT = Math.min(vT, Math.max(0, (r.dNext - 10) * .9)); // red light: stop at the line
   const fx = Math.sin(c.h), fz = Math.cos(c.h);
-  for (const o of npcs.concat([player])) { if (o === c) continue; const dx = o.pos.x - c.pos.x, dz = o.pos.z - c.pos.z, f = dx * fx + dz * fz, l = Math.abs(dx * fz - dz * fx); if (f > 0 && f < 16 && l < 2.6) vT = Math.min(vT, Math.max(0, (f - 7) * .8)); }
+  for (const o of npcs.concat([player])) { if (o === c) continue; const dx = o.pos.x - c.pos.x, dz = o.pos.z - c.pos.z, f = dx * fx + dz * fz, l = Math.abs(dx * fz - dz * fx); const gap = ((c.veh ? c.veh.len : 4.6) + (o.veh ? o.veh.len : 4.6)) / 2 + 2.4; if (f > 0 && f < gap + 10 && l < 2.6) vT = Math.min(vT, Math.max(0, (f - gap) * .8)); }
   for (const pd of LIFE.peds) if (!pd.hidden && (pd.state === 'cross' || pd.state === 'flee' || pd.down > 0)) { const dx = pd.x - c.pos.x, dz = pd.z - c.pos.z, f = dx * fx + dz * fz, l = Math.abs(dx * fz - dz * fx); if (f > 0 && f < 14 && l < 2.6) vT = Math.min(vT, Math.max(0, (f - 5) * .7)); }
   vT *= 1 - .22 * WX.rain;
   if (FOOT.on) { const dx = FOOT.x - c.pos.x, dz = FOOT.z - c.pos.z, f = dx * fx + dz * fz, l = Math.abs(dx * fz - dz * fx); if (f > 0 && f < 14 && l < 2.4) { vT = 0; if (!c.honk || timeAcc - c.honk > 4) { c.honk = timeAcc; if (audio && Math.hypot(dx, dz) < 30) beep(330, .25, .06); } } }
@@ -6992,7 +7002,7 @@ function cityAction() {
 }
 function misTick(dt) {
   if (!CITY || !CITY.on || settings.mode !== 'free' || state !== 'race') return;
-  enexTick(dt);
+  enexTick(dt); rpTick(dt);
   const p = player, me = FOOT.on ? { x: FOOT.x, z: FOOT.z } : p.pos;
   const fade = g => { const d = Math.hypot(camera.position.x - g.position.x, camera.position.z - g.position.z); g.userData.cyl.material.opacity = clamp((d - 5) / 30, .04, .55); };
   if (MIS.dest && MIS.dest.visible) fade(MIS.dest);
@@ -7163,7 +7173,7 @@ function cityRadar(g, c) {
   // blips: clamp to the rim like in GTA
   const blip = (x, z, col, r = 7, ring) => { let [a, b] = P(x, z); const dx = a - 190, dy = b - 190, d = Math.hypot(dx, dy); if (d > 172) { a = 190 + dx / d * 172; b = 190 + dy / d * 172; } g.beginPath(); g.arc(a, b, r, 0, Math.PI * 2); g.fillStyle = col; g.fill(); g.lineWidth = 2.5; g.strokeStyle = ring || '#0b0f16'; g.stroke(); };
   if (!MIS.on) for (const m of MIS.marks) if (m.cool <= 0 && Math.hypot(m.x - me.x, m.z - me.z) < R * 1.1) blip(m.x, m.z, '#' + new THREE.Color(MTYPES[m.type].col).getHexString(), 6);
-  for (const m of PLACES.list) if (Math.hypot(m.x - me.x, m.z - me.z) < R * 1.1) blip(m.x, m.z, m.T.id === 'police' ? '#3b82f6' : '#f97316', 6, '#fff');
+  for (const m of PLACES.list) if (Math.hypot(m.x - me.x, m.z - me.z) < R * 1.1) blip(m.x, m.z, m.T.id === 'police' ? '#3b82f6' : m.T.id === 'hospital' ? '#ef4444' : '#f97316', 6, '#fff');
   for (const m of PROP.marks) if (Math.hypot(m.x - me.x, m.z - me.z) < R * 1.1) blip(m.x, m.z, CS.props.includes(m.P.id) ? '#22c55e' : '#94a3b8', 6, '#fff');
   for (const cc of CITY.cops || []) blip(cc.pos.x, cc.pos.z, Math.floor(timeAcc * 6) % 2 ? '#ef4444' : '#3b82f6', 5);
   for (const [, r] of (NET.remote || new Map())) if (r.car) blip(r.car.pos.x, r.car.pos.z, r.car.stars ? '#f87171' : '#22d3ee', 6, '#fff');
@@ -7360,7 +7370,7 @@ function lifeTick(dt) {
     }
     if (spd > 0) { p.x += vx * spd * dt; p.z += vz * spd * dt; p.h = Math.atan2(vx, vz); }
     // knocked by a car
-    if (p.down <= 0 && !FOOT.on) { const dx = p.x - player.pos.x, dz = p.z - player.pos.z, d = Math.hypot(dx, dz), sp = Math.hypot(player.vel.x, player.vel.z); if (d < 1.6 && sp > 3) { p.down = 2.5; p.mem = 1; p.x += dx / (d || 1) * 1.5; p.z += dz / (d || 1) * 1.5; say(p, 'hit'); if (audio) thump(6); REP.add(-2, 'Сбит пешеход'); EV.emit('pedhit', {}); if (nearCop(p.x, p.z, 110) || CITY.stars) crime(1, 'Наезд на пешехода'); } }
+    if (p.down <= 0 && !FOOT.on) { const dx = p.x - player.pos.x, dz = p.z - player.pos.z, d = Math.hypot(dx, dz), sp = Math.hypot(player.vel.x, player.vel.z); if (d < 1.6 && sp > 3) { p.down = 2.5; p.mem = 1; p.x += dx / (d || 1) * 1.5; p.z += dz / (d || 1) * 1.5; say(p, 'hit'); if (audio) thump(6); REP.add(-2, 'Сбит пешеход'); EV.emit('pedhit', {}); if (nearCop(p.x, p.z, 110) || CITY.stars) crime(1, 'Наезд на пешехода'); else rpWitness(p.x, p.z, 1, 'наезд на пешехода'); } }
     // the player walking up to a person
     if (FOOT.on && !FOOT.inside && d0 < 2 && p.state === 'walk' && (p.greetT || 0) < timeAcc) { p.greetT = timeAcc + 20; say(p, p.mem ? 'scared' : REP.v > 30 ? 'fan' : 'greet'); }
     // draw
@@ -7700,7 +7710,7 @@ function phoneRender() {
     el.querySelectorAll('[data-s]').forEach(b => b.onclick = () => serviceCall(b.dataset.s));
   } else if (A === 'me') {
     const S = CS.stats, D = districtAt(player.pos.x, player.pos.z);
-    el.innerHTML = back + `<div class="phList"><div class="phIt"><b>⭐ Репутация: ${REP.v > 0 ? '+' : ''}${REP.v}</b><small>${REP.v >= 30 ? 'Тебя узнают на улицах' : REP.v <= -30 ? 'Тебя боятся и сторонятся' : 'Обычный житель'}</small></div>
+    el.innerHTML = back + `<div class="phList"><div class="phIt"><b>❤️ Здоровье ${Math.round(VIT.hp)}% · 🍔 Сытость ${Math.round(VIT.food * 100)}%</b><small>Еда в кафе восстанавливает силы. Больница — 🏥 на радаре</small></div><div class="phIt" id="phMed"><b>🩹 Аптечка (${VIT.med})</b><small>${VIT.med ? 'Нажми — +50 здоровья' : 'Купи в больнице'}</small></div><div class="phIt"><b>⭐ Репутация: ${REP.v > 0 ? '+' : ''}${REP.v}</b><small>${REP.v >= 30 ? 'Тебя узнают на улицах' : REP.v <= -30 ? 'Тебя боятся и сторонятся' : 'Обычный житель'}</small></div>
       <div class="phIt"><small>🚕 Поездок: ${S.taxi} · 🍔 Доставок: ${S.food} · 🚗 Угонов: ${S.theft} · 🏁 Гонок: ${S.races} · 😎 Погонь: ${S.chases} · 👮 Арестов: ${S.busted}</small></div>
       <div class="phIt"><small>📍 Сейчас: ${D.icon} ${D.name} · цены ×${D.price}</small></div><div class="phIt" data-a="look"><b>👕 Мой образ</b><small>Поменять в своей квартире или магазине одежды</small></div></div>`;
   } else if (A === 'save') {
@@ -7810,6 +7820,8 @@ function liftTick(dt) {
   FOOT.ph += dt * walk * 6; animHuman(H, FOOT.ph, walk, FOOT.t, false); H.g.position.set(FOOT.x, 0, FOOT.z); H.g.rotation.set(0, FOOT.h, 0);
 }
 function liftIdle(dt) { const E = INT.elev; if (!E || E.mode) return; if (E.closeT > 0) { E.closeT -= dt; if (E.closeT <= 0) E.closeTo = 1; } if (E.closeTo) { E.s = Math.max(0, E.s - dt * 1.4); if (!E.s) E.closeTo = 0; E.L.position.x = -.5 - E.s * .98; E.R.position.x = .5 + E.s * .98; } }
+
+document.addEventListener('pointerdown', e => { const t = e.target && e.target.closest && e.target.closest('#phMed'); if (t) { e.preventDefault(); rpUseMed(); const b = t.querySelector('b'); if (b) b.textContent = '🩹 Аптечка (' + VIT.med + ')'; } });
 
 /* ================= STORY: «Неоновый город» — characters, dialogues with choices, relations, branches, three endings ================= */
 const CAST = {
@@ -8061,6 +8073,64 @@ function rndEvEnd() { const E = RNDEV.cur; if (!E) return; if (E.ped) scene.remo
 function rndEvSetup() { rndEvEnd(); RNDEV.t = 50; }
 
 chunkStatic(); // city furniture, parked cars, kiosks: split into cells so the camera only draws what is near
+
+/* ================= RP LIFE: health, hunger, hospitals, witnesses ================= */
+var VIT = (CS.rp = Object.assign({ hp: 100, food: 1, med: 0 }, CS.rp || {}));
+var VITS = { witness: null, wasted: 0, hurtT: 0 };
+function rpDamage(n, why) {
+  if (!CITY || !CITY.on || settings.mode !== 'free' || VITS.wasted || n <= 0) return;
+  VIT.hp = Math.max(0, VIT.hp - n); VITS.hurtT = .6; vib(40);
+  if (n >= 8) feed('🩸 ' + why + ' · здоровье ' + Math.round(VIT.hp) + '%', 'red');
+  if (VIT.hp <= 0) rpWasted(why);
+}
+function rpHeal(n) { VIT.hp = Math.min(100, VIT.hp + n); }
+function rpEat(food, hp) { VIT.food = Math.min(1, VIT.food + food); rpHeal(hp || 0); }
+function rpWitness(x, z, lvl, why) { // somebody saw it and is calling the police
+  if (CITY.stars || nearCop(x, z, 110)) return; let n = 0;
+  for (const p of LIFE.peds) if (!p.hidden && p.down <= 0 && Math.hypot(p.x - x, p.z - z) < 32) { n++; p.mem = 1; if (n === 1) { p.state = 'flee'; p.t = 0; p.fx = x; p.fz = z; } }
+  if (!n) return; VITS.witness = { x, z, lvl, why, t: 5 + Math.random() * 4 }; feed('📞 Свидетель достаёт телефон…', 'red');
+}
+function nearestPlace(id, x, z) { let b = null, bd = 1e9; for (const m of PLACES.list) if (m.T.id === id) { const d = Math.hypot(m.x - x, m.z - z); if (d < bd) { bd = d; b = m; } } return b; }
+function rpWasted(why) {
+  VITS.wasted = 1; const W = $('wasted'); if (W) W.classList.add('on'); if (audio) { beep(220, .5, .12); setTimeout(() => beep(160, .8, .12), 300); }
+  setTimeout(() => {
+    const me = FOOT.on ? { x: FOOT.x, z: FOOT.z } : player.pos, H = nearestPlace('hospital', me.x, me.z);
+    const fee = SAVE.unlimited ? 0 : Math.min(2000, Math.max(100, Math.round(SAVE.coins * .1)));
+    fadeTo(() => {
+      if (FOOT.inside) { FOOT.inside = false; scene.add(FOOT.H.g); shopMenu(false); FOOT.shop = null; }
+      if (!FOOT.on) { footExit(); FOOT.anim = null; }
+      if (H) { FOOT.x = H.x + 3; FOOT.z = H.z; FOOT.y = 0; FOOT.vy = 0; FOOT.down = 0; FOOT.h = Math.PI / 2; FOOT.camYaw = FOOT.h; FOOT.cam.set(FOOT.x - 4, 2.3, FOOT.z); }
+      if (CITY.stars) clearStars(); if (MIS.on) missionFail('Ты попал в больницу');
+      SAVE.coins = Math.max(0, SAVE.coins - fee); saveSave(); try { updateCoins(); } catch (_) { }
+      VIT.hp = 60; VIT.food = Math.max(VIT.food, .5); VITS.wasted = 0; if (W) W.classList.remove('on'); csSave();
+    });
+    flash('🏥 Врачи поставили тебя на ноги' + (fee ? ' · счёт ' + fee + ' 💰' : '') + '. Машина осталась там, где ты был', 3);
+    EV.emit('hospital', { why, fee });
+  }, 2200);
+}
+function rpTick(dt) {
+  if (!CITY || !CITY.on || settings.mode !== 'free' || state !== 'race' || paused) return;
+  VIT.food = Math.max(0, VIT.food - dt / 1500); // a full stomach lasts ~25 real minutes
+  const hungry = VIT.food < .25;
+  if (!hungry && VIT.hp < 100 && !VITS.wasted) rpHeal(dt * .6);
+  if (VIT.food <= 0 && VIT.hp > 25) VIT.hp -= dt * .3;
+  if (hungry && FOOT.on) FOOT.stam = Math.min(FOOT.stam, .55);
+  const hb = $('footHp'); if (hb) hb.style.width = VIT.hp.toFixed(0) + '%';
+  const hu = $('hunger'); if (hu) { hu.style.display = hungry && FOOT.on ? 'block' : 'none'; hu.textContent = VIT.food <= 0 ? '🍔 Очень голоден — здоровье падает' : '🍔 Голоден — поешь в кафе'; }
+  if (VITS.hurtT > 0) VITS.hurtT -= dt;
+  const w = VITS.witness; if (w && (w.t -= dt) <= 0) { VITS.witness = null; const me = FOOT.on ? { x: FOOT.x, z: FOOT.z } : player.pos; if (Math.hypot(me.x - w.x, me.z - w.z) < 260 && !CITY.stars) crime(w.lvl, '📞 Свидетель вызвал полицию: ' + w.why); else feed('📞 Свидетель позвонил, но тебя уже не найти', ''); }
+  // hard landings on foot
+  if (FOOT.on && !FOOT.inside) { if (FOOT.vyMin == null) FOOT.vyMin = 0; if (FOOT.y > FOOT.gy + .05) FOOT.vyMin = Math.min(FOOT.vyMin, FOOT.vy); else { if (FOOT.vyMin < -9) rpDamage((-FOOT.vyMin - 9) * 9, 'Неудачное падение'); FOOT.vyMin = 0; } }
+}
+function rpUseMed() { if (!VIT.med) { flash('Аптечек нет. Купи в больнице', 1.6); return; } VIT.med--; rpHeal(50); flash('🩹 Аптечка · здоровье ' + Math.round(VIT.hp) + '%', 1.6); csSave(); }
+function hospitalRoom(S, std, box) {
+  const W = INT.W, D = INT.D, white = std(0xf1f5f9, .5), teal = std(0x0e7490, .6), curtain = std(0x99f6e4, .9);
+  for (const [x, z] of [[-4.6, 1.2], [-4.6, 3.4], [4.6, 1.2], [4.6, 3.4]]) { box(1.0, .55, 2.0, white, x, .5, z, true); box(1.0, .12, .5, std(0xe2e8f0, .8), x, .82, z - .7); box(.05, .9, 2.0, std(0x94a3b8, .4, .6), x + (x < 0 ? .55 : -.55), .7, z); const c = box(.04, 2.1, 1.6, curtain, x + (x < 0 ? 1.15 : -1.15), 1.25, z); c.material.transparent = true; c.material.opacity = .8; }
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 1.1), new THREE.MeshBasicMaterial({ map: canvasTex(64, 64, (c, w, h) => { c.fillStyle = '#fff'; c.fillRect(0, 0, w, h); c.fillStyle = '#dc2626'; c.fillRect(24, 10, 16, 44); c.fillRect(10, 24, 44, 16); }), toneMapped: false })); sign.position.set(-W / 2 + .03, 2.4, -1.5); sign.rotation.y = Math.PI / 2; S.add(sign);
+  for (let k = 0; k < 4; k++) box(.5, .45, .5, teal, 4.5 - k * .7, .23, -1.2, false);
+}
+window.__sr.rp = () => ({ hp: +VIT.hp.toFixed(1), food: +VIT.food.toFixed(2), med: VIT.med, wasted: VITS.wasted, witness: !!VITS.witness });
+window.__sr.rpDamage = (n) => rpDamage(n, 'тест');
 
 </script>
 </body>
