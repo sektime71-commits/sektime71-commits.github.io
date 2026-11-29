@@ -625,7 +625,7 @@ body.cityheli #tN,body.cityheli #tD{display:none!important}
   <div class="ctop"><button id="cBack" class="gb">← Меню</button><div class="t">КАРЬЕРА</div><div id="cCoins" class="coins"></div></div>
   <div class="ccar"><span id="cCar"></span><button id="cGarage" class="gb">🏁 Гараж</button></div>
   <div id="cCups"></div><div id="cToast" class="hidden"></div></div></div>
-<div id="bigMap" class="hidden"><canvas id="bmC"></canvas><div class="bmTop"><b>🗺 КАРТА</b><span id="bmInfo"></span><button id="bmClear">Снять метку</button><button id="bmClose">✕</button></div>
+<div id="bigMap" class="hidden"><canvas id="bmC"></canvas><div class="bmTop"><b>🗺 КАРТА</b><span id="bmInfo"></span><button id="bmTaxi" style="background:#facc15;color:#111">🚕 Такси сюда</button><button id="bmClear">Снять метку</button><button id="bmClose">✕</button></div>
   <div class="bmHint">Нажми на карту — поставлю метку и построю маршрут. Тяни — двигать, двумя пальцами или колёсиком — масштаб</div><div class="bmZoom"><button id="bmIn">+</button><button id="bmOut">−</button><button id="bmMe">◎</button></div></div>
 <div id="devPick" class="hidden"><div class="dpIn"><div class="dpT">НА ЧЁМ ТЫ ИГРАЕШЬ?</div><div class="dpS">Игра подстроит управление и графику под твоё устройство. Поменять можно в ⚙ Настройках</div>
   <div class="dpCards"><button class="dpC" data-v="pc"><i>💻</i><b>Компьютер</b><small>клавиатура и мышь · настройка каждой клавиши · максимальная графика</small></button>
@@ -9691,6 +9691,19 @@ document.querySelectorAll('#moneyP .opt').forEach(o => o.onclick = () => {
   if (!confirm(full ? 'Полный новый старт: 300 💰, только стартовая машина, сброс недвижимости, банка, сюжета и репутации. Продолжить?' : 'Убрать бесконечные деньги и начать с 300 💰? Машины останутся. Вернуть безлимит можно только промокодом.')) return;
   econFresh(full); });
 moneyRowSync(); $('btnPrefs') && $('btnPrefs').addEventListener('click', moneyRowSync);
+/* ---- taxi: call a cab and ride to your map marker ---- */
+function taxiTo(x, z) {
+  if (!FOOT.on || FOOT.inside) { flash('🚕 Выйди из машины — такси возит пешеходов', 2); return; }
+  if (CITY.stars) { flash('🚕 С розыском такси не приедет', 2); return; }
+  const d = Math.hypot(x - FOOT.x, z - FOOT.z); if (d < 60) { flash('🚕 Это совсем рядом — дойдёшь пешком', 1.6); return; }
+  const price = Math.round((60 + d * .35) / 5) * 5; if (!pay(price, 'Такси')) return;
+  const q = rnNearest(x, z, 300); let tx = x, tz = z; if (q) { const P = rnPoint(q.e, q.s), off = q.e.w / 2 + 1.6; tx = q.x - P.tz * off; tz = q.z + P.tx * off; }
+  bmClose(); cine(true); cutFade(true, .4); cutCap('🚕 Такси везёт тебя · ' + (d > 1000 ? (d / 1000).toFixed(1) + ' км' : Math.round(d) + ' м') + ' · ' + price + ' 💰'); FOOT.anim = { type: 'cut' }; CUT.fn = () => { };
+  if (audio) beep(880, .08, .1);
+  setTimeout(() => { FOOT.x = tx; FOOT.z = tz; FOOT.v = 0; if (q) { const P = rnPoint(q.e, q.s); FOOT.h = FOOT.camYaw = Math.atan2(q.x - tx, q.z - tz); } FOOT.cam.set(FOOT.x - Math.sin(FOOT.h) * 4, 2.4, FOOT.z - Math.cos(FOOT.h) * 4); DAY.t = (DAY.t + d / 1000 * .05) % 24; PHONE.way = null; RADAR.route = null; }, 900);
+  setTimeout(() => { cutFade(false, .5); }, 1800);
+  setTimeout(() => { cutEnd(); flash('🚕 Приехали · −' + price + ' 💰. Твоя машина осталась там, где ты её оставил', 2.6); }, 2400);
+}
 /* ---- full-screen map: tap the radar (or press M on PC… B), pan/zoom, tap to drop a waypoint → GPS route ---- */
 var BM = { open: false, cx: 0, cz: 0, s: .2, ptrs: new Map(), moved: 0, t0: 0 };
 function bmOpen() { if (!CITY || !CITY.on || settings.mode !== 'free' || state !== 'race' || BM.open) return; const me = FOOT.on ? { x: FOOT.x, z: FOOT.z } : player.pos; BM.cx = me.x; BM.cz = me.z; const cv = $('bmC'); BM.s = Math.min(innerWidth, innerHeight) / 1600; BM.open = true; BM.wasPaused = paused; paused = true; $('bigMap').classList.remove('hidden'); bmDraw(); }
@@ -9726,6 +9739,7 @@ function bmSetWay(x, z) { if (!landAt(x, z)) { flash('🌊 Это вода — �
   cv.addEventListener('wheel', e => { e.preventDefault(); const [wx, wz] = bmS2W(e.clientX, e.clientY); BM.s = clamp(BM.s * (e.deltaY > 0 ? .88 : 1.14), .05, 3); const [wx2, wz2] = bmS2W(e.clientX, e.clientY); BM.cx += wx - wx2; BM.cz += wz - wz2; bmDraw(); }, { passive: false });
   const zoom = k => { BM.s = clamp(BM.s * k, .05, 3); bmDraw(); };
   $('bmIn').onclick = () => zoom(1.35); $('bmOut').onclick = () => zoom(1 / 1.35); $('bmMe').onclick = () => { const me = FOOT.on ? { x: FOOT.x, z: FOOT.z } : player.pos; BM.cx = me.x; BM.cz = me.z; bmDraw(); };
+  $('bmTaxi').onclick = () => { if (!PHONE.way) { flash('📍 Сначала нажми на карту и поставь метку', 1.8); return; } taxiTo(PHONE.way.x, PHONE.way.z); };
   $('bmClear').onclick = () => { PHONE.way = null; RADAR.route = null; bmDraw(); flash('Метка снята', 1); }; $('bmClose').onclick = bmClose;
   $('map').addEventListener('pointerup', e => { if (CITY && CITY.on && settings.mode === 'free' && state === 'race') { e.preventDefault(); bmOpen(); } });
   addEventListener('keydown', e => { if (typing(e)) return; if (BM.open && (e.code === 'Escape' || e.code === 'KeyB' || e.code === 'Tab')) { e.preventDefault(); e.stopImmediatePropagation(); bmClose(); return; } if (!BM.open && (e.code === 'KeyB' || e.code === 'Tab') && state === 'race') { e.preventDefault(); bmOpen(); } }, true);
