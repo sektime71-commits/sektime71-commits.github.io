@@ -2067,6 +2067,18 @@ function enexTick(dt) {
   ENEX.list.forEach((e, k) => { const far = Math.abs(e.x - me.x) > 160 || Math.abs(e.z - me.z) > 160; d.position.set(e.x, far ? -50 : 1.45 + Math.sin(t * 2.6 + k) * .12, e.z); d.rotation.set(0, t * 2.2 + k, 0); d.scale.setScalar(far ? 0 : 1); d.updateMatrix(); ENEX.arrow.setMatrixAt(k, d.matrix); });
   ENEX.arrow.instanceMatrix.needsUpdate = true;
 }
+/* ---- someone at the wheel of every NPC car (4 shared low-poly variants, one draw call each) ---- */
+var DRIVER_V = null;
+function driverMesh() {
+  if (!DRIVER_V) {
+    const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .75 });
+    const paint = (g, c) => { g = g.toNonIndexed(); const n = g.attributes.position.count, a = new Float32Array(n * 3), col = new THREE.Color(c); for (let k = 0; k < n; k++) { a[k * 3] = col.r; a[k * 3 + 1] = col.g; a[k * 3 + 2] = col.b; } g.setAttribute('color', new THREE.BufferAttribute(a, 3)); g.deleteAttribute('uv'); return g; };
+    DRIVER_V = [[0x334155, 0xe0ac69, 0x1b1410], [0xb91c1c, 0xf1c27d, 0x4a2f1b], [0xe5e7eb, 0xc68642, 0x0f0f0f], [0x0f766e, 0x8d5524, 0x111111]].map(([sh, sk, hr]) => new THREE.Mesh(mergeGeometries([
+      paint(new THREE.CylinderGeometry(.17, .2, .5, 8).translate(0, .25, 0), sh), paint(new THREE.SphereGeometry(.12, 10, 8).scale(.92, 1.08, 1).translate(0, .66, .02), sk),
+      paint(new THREE.SphereGeometry(.126, 10, 6, 0, Math.PI * 2, 0, Math.PI * .5).translate(0, .68, .01), hr), paint(new THREE.CylinderGeometry(.045, .04, .42, 6).rotateX(-1.1).translate(-.17, .34, .2), sh), paint(new THREE.CylinderGeometry(.045, .04, .42, 6).rotateX(-1.1).translate(.17, .34, .2), sh)]), mat));
+  }
+  const m = DRIVER_V[Math.floor(Math.random() * DRIVER_V.length)].clone(); m.userData.shared = true; m.castShadow = false; return m;
+}
 
 /* ===================== GAME (three.js) ===================== */
 const $ = id => document.getElementById(id);
@@ -3214,6 +3226,7 @@ class Car extends SimCar {
     this.flames = [];
     for (const sx of [-.37, .37]) { const f = new THREE.Sprite(new THREE.SpriteMaterial({ map: softTex, color: 0x66aaff, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false })); f.position.set(sx, .4, -2.62); f.visible = false; this.body.add(f); this.flames.push(f); }
     if (md.veh) vehPost(this);
+    if (!isPlayer && !md.veh && parent === scene) { const dm = driverMesh(); dm.position.set(.36, .38, -.25); this.body.add(dm); this.driver = dm; }
     if (!isPlayer && TIER !== 'high') this.root.traverse(o => { if (o.isMesh) o.castShadow = false; });
     parent.add(this.root);
     this.wheelRot = 0; this.roll = 0; this.pitch = 0; this.rollV = 0; this.pitchV = 0; this.lastSkid = [null, null]; this.vis = { steer: 0 };
@@ -6932,7 +6945,7 @@ function startMission(m) {
     const q = streetPoint(p.pos.x, p.pos.z, 450, 900); if (!q) return missionEnd();
     const rich = CARS_ONLY.slice().sort((a, b) => b.price - a.price).slice(0, 3), md = rich[Math.floor(Math.random() * rich.length)];
     const c = new Car({ model: md.id, tune: Object.assign(defTune(md), { color: [0xd4af37, 0xf8fafc, 0x0b0b0e, 0x7c3aed][Math.floor(Math.random() * 4)], pattern: 'none' }), plate: 'М 777 ММ' }, md.name, false);
-    const h = q.ax === 'z' ? 0 : Math.PI / 2, rx = Math.cos(h), rz = -Math.sin(h); placeCarAt(c, q.x + rx * (ST_W / 2 - 1.3), q.z + rz * (ST_W / 2 - 1.3), h); c.hold = true; updateCarVisual(c, 0);
+    const h = q.ax === 'z' ? 0 : Math.PI / 2, rx = Math.cos(h), rz = -Math.sin(h); placeCarAt(c, q.x + rx * (ST_W / 2 - 1.3), q.z + rz * (ST_W / 2 - 1.3), h); c.hold = true; if (c.driver) c.driver.visible = false; updateCarVisual(c, 0);
     MIS.thiefCar = c; MIS.stage = 'find'; setDest(c.pos.x, c.pos.z, T.col); MIS.reward = Math.round((1500 + md.price * .03) * storyMods().theftPay); flash('🚗 Заказ: ' + md.name + '. Найди её, выйди из машины и угони (F)', 3);
   }
   if (m.type === 'race') startStreetRace(m);
@@ -6970,7 +6983,7 @@ function stealCar(c, fromParked) {
   placeCarAt(np, c.pos ? c.pos.x : c.x, c.pos ? c.pos.z : c.z, c.h);
   const old = player, k = cars.indexOf(old); cars[k] = np; player = np; scene.remove(old.root); old.dispose();
   if (!CITY.ownCar) { // your own car stays parked as a prop; walk back to it any time
-    const prop = new Car({ model: own.model, tune: own.tune }, 'Твоя машина', false); placeCarAt(prop, own.x, own.z, own.h); prop.hold = true; prop.grid = true; prop.free = true; updateCarVisual(prop, 0); CITY.ownCar = prop; npcs.push(prop); prop.ownProp = true;
+    const prop = new Car({ model: own.model, tune: own.tune }, 'Твоя машина', false); placeCarAt(prop, own.x, own.z, own.h); prop.hold = true; prop.grid = true; prop.free = true; if (prop.driver) prop.driver.visible = false; updateCarVisual(prop, 0); CITY.ownCar = prop; npcs.push(prop); prop.ownProp = true;
   }
   if (c.root) { scene.remove(c.root); c.dispose(); }
   FOOT.on = false; FOOT.inside = false; if (FOOT.H && FOOT.H.g.parent) FOOT.H.g.parent.remove(FOOT.H.g); footUI(false); if (FOOT.mark) FOOT.mark.visible = false; FOOT.park = null;
