@@ -9698,11 +9698,22 @@ function taxiTo(x, z) {
   const d = Math.hypot(x - FOOT.x, z - FOOT.z); if (d < 60) { flash('🚕 Это совсем рядом — дойдёшь пешком', 1.6); return; }
   const price = Math.round((60 + d * .35) / 5) * 5; if (!pay(price, 'Такси')) return;
   const q = rnNearest(x, z, 300); let tx = x, tz = z; if (q) { const P = rnPoint(q.e, q.s), off = q.e.w / 2 + 1.6; tx = q.x - P.tz * off; tz = q.z + P.tx * off; }
-  bmClose(); cine(true); cutFade(true, .4); cutCap('🚕 Такси везёт тебя · ' + (d > 1000 ? (d / 1000).toFixed(1) + ' км' : Math.round(d) + ' м') + ' · ' + price + ' 💰'); FOOT.anim = { type: 'cut' }; CUT.fn = () => { };
-  if (audio) beep(880, .08, .1);
-  setTimeout(() => { FOOT.x = tx; FOOT.z = tz; FOOT.v = 0; if (q) { const P = rnPoint(q.e, q.s); FOOT.h = FOOT.camYaw = Math.atan2(q.x - tx, q.z - tz); } FOOT.cam.set(FOOT.x - Math.sin(FOOT.h) * 4, 2.4, FOOT.z - Math.cos(FOOT.h) * 4); DAY.t = (DAY.t + d / 1000 * .05) % 24; PHONE.way = null; RADAR.route = null; }, 900);
-  setTimeout(() => { cutFade(false, .5); }, 1800);
-  setTimeout(() => { cutEnd(); flash('🚕 Приехали · −' + price + ' 💰. Твоя машина осталась там, где ты её оставил', 2.6); }, 2400);
+  bmClose(); cine(true); cutFade(true, .4); if (audio) beep(880, .08, .1);
+  const from = { x: FOOT.x, z: FOOT.z }; let R = cityRoute(from.x, from.z, q ? q.x : x, q ? q.z : z) || []; if (R.length < 2) R = [[from.x, from.z], [tx, tz]];
+  const cum = [0]; for (let i = 1; i < R.length; i++) cum.push(cum[i - 1] + Math.hypot(R[i][0] - R[i - 1][0], R[i][1] - R[i - 1][1]));
+  const L = cum[cum.length - 1], len = Math.min(L, 130), s0 = L - len, dur = Math.max(4, len / 13), md = CARS_ONLY.find(m => m.style === 'sedan') || CARS_ONLY[0];
+  let t = 0, car = null, st = 0; const H = FOOT.H; FOOT.anim = { type: 'cut' };
+  cutCap('🚕 Такси везёт тебя · ' + (d > 1000 ? (d / 1000).toFixed(1) + ' км' : Math.round(d) + ' м') + ' · ' + price + ' 💰');
+  CUT.fn = dt => { t += dt;
+    if (st === 0 && t > .45) { st = 1; t = 0; H.g.visible = false; car = new Car({ model: md.id, tune: Object.assign(defTune(md), { color: 0xfacc15, pattern: 'none', wing: 0, glow: 0 }), plate: 'ТАКСИ' }, 'Такси', false); scene.add(car.root); car.hold = true;
+      CUT.cam = null; DAY.t = (DAY.t + d / 1000 * .05) % 24; cutFade(false, .45); }
+    if (st === 1) { const u = clamp(t / dur, 0, 1), e = 1 - Math.pow(1 - u, 1.6), P = routeAt(R, cum, s0 + len * e), lane = 2.2;
+      car.pos.x = P.x - Math.cos(P.h) * lane; car.pos.z = P.z + Math.sin(P.h) * lane; car.h = t < .05 ? P.h : car.h + wrapA(P.h - car.h) * Math.min(1, dt * 6); car.vel.x = car.vel.z = 0; updateCarVisual(car, dt);
+      FOOT.x = car.pos.x; FOOT.z = car.pos.z; const fx = Math.sin(car.h), fz = Math.cos(car.h);
+      cutCamLerp(car.pos.x - fx * 8.5 + Math.cos(car.h) * 2.5, 3.6, car.pos.z - fz * 8.5 - Math.sin(car.h) * 2.5, car.pos.x + fx * 5, 1.1, car.pos.z + fz * 5, .12);
+      if (u >= 1) { st = 2; t = 0; cutFade(true, .35); } }
+    if (st === 2 && t > .4) { st = 3; t = 0; scene.remove(car.root); car.dispose(); H.g.visible = true; FOOT.x = tx; FOOT.z = tz; FOOT.v = 0; FOOT.h = FOOT.camYaw = q ? Math.atan2(q.x - tx, q.z - tz) : FOOT.h; FOOT.cam.set(FOOT.x - Math.sin(FOOT.h) * 4, 2.4, FOOT.z - Math.cos(FOOT.h) * 4); PHONE.way = null; RADAR.route = null; CUT.cam = null; window.__camOv = null; cutFade(false, .4); }
+    if (st === 3 && t > .45) { cutEnd(); flash('🚕 Приехали · −' + price + ' 💰. Твоя машина осталась там, где ты её оставил', 2.6); } };
 }
 /* ---- full-screen map: tap the radar (or press M on PC… B), pan/zoom, tap to drop a waypoint → GPS route ---- */
 var BM = { open: false, cx: 0, cz: 0, s: .2, ptrs: new Map(), moved: 0, t0: 0 };
