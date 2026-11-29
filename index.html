@@ -1033,7 +1033,7 @@ function shoreClamp(c) {
   if (!boat && c.isPlayer) return; // the player can drive off the quay — and sinks (cityWater)
   if (RN && RN.ML) { // the bridge and the mainland are land too
     if (!boat && (onBridge(c.pos.x, c.pos.z, 6) || mlIn(c.pos.x, c.pos.z, -6))) return;
-    if (boat && (mlIn(c.pos.x, c.pos.z, -3) || onBridge(c.pos.x, c.pos.z, 3))) { const M = RN.ML, mx = c.pos.x - M.x, mz = c.pos.z - M.z, ml = Math.hypot(mx, mz) || 1; c.pos.x += mx / ml * 1.5; c.pos.z += mz / ml * 1.5; c.vel.x *= .5; c.vel.z *= .5; c.evHit = Math.max(c.evHit || 0, 3); return; } }
+    if (boat && mlIn(c.pos.x, c.pos.z, -3)) { /* boats pass under the bridge deck; only the mainland shore stops them */ const M = RN.ML, mx = c.pos.x - M.x, mz = c.pos.z - M.z, ml = Math.hypot(mx, mz) || 1; c.pos.x += mx / ml * 1.5; c.pos.z += mz / ml * 1.5; c.vel.x *= .5; c.vel.z *= .5; c.evHit = Math.max(c.evHit || 0, 3); return; } }
   if (boat && d > SHORE.out) { c.pos.x = SHORE.x + nx * SHORE.out; c.pos.z = SHORE.z + nz * SHORE.out; }
   if (!out) return;
   c.pos.x = SHORE.x + nx * lim; c.pos.z = SHORE.z + nz * lim; const vn = c.vel.x * nx + c.vel.z * nz, sgn = boat ? -1 : 1;
@@ -1958,7 +1958,8 @@ function vehPost(car) { // after the generic car parts exist: move lights, exhau
 }
 function vehVisual(c, dt) { // lean for two-wheelers, pedalling
   if (!c.veh) return;
-  if (c.vehKind === 'boat') { const t = timeAcc + (c.pos.x + c.pos.z) * .05, sp = Math.abs(c.vF); c.body.position.y = -.35 + Math.sin(t * 1.7) * .06 + Math.min(.25, sp * .012); c.body.rotation.x = -Math.min(.12, sp * .006) + Math.sin(t * 1.3) * .025; c.body.rotation.z = Math.sin(t * 1.1) * .035 - clamp((c.ay || 0) * .01, -.15, .15); if (sp > 3 && Math.random() < dt * sp * .6) spark(c.pos.x - Math.sin(c.h) * 3, .2, c.pos.z - Math.cos(c.h) * 3, -c.vel.x * .2 + (Math.random() - .5) * 2, -c.vel.z * .2 + (Math.random() - .5) * 2); return; }
+  if (c.vehKind === 'boat') { const under = !!(RN && RN.ML && onBridge(c.pos.x, c.pos.z, 1)); if (c.root.visible === under) c.root.visible = !under; /* under the deck: out of sight, like going beneath it */
+    const t = timeAcc + (c.pos.x + c.pos.z) * .05, sp = Math.abs(c.vF); c.body.position.y = -.35 + Math.sin(t * 1.7) * .06 + Math.min(.25, sp * .012); c.body.rotation.x = -Math.min(.12, sp * .006) + Math.sin(t * 1.3) * .025; c.body.rotation.z = Math.sin(t * 1.1) * .035 - clamp((c.ay || 0) * .01, -.15, .15); if (sp > 3 && Math.random() < dt * sp * .6) spark(c.pos.x - Math.sin(c.h) * 3, .2, c.pos.z - Math.cos(c.h) * 3, -c.vel.x * .2 + (Math.random() - .5) * 2, -c.vel.z * .2 + (Math.random() - .5) * 2); return; }
   if (c.veh.two) {
     const lean = c.air ? 0 : clamp(-Math.atan2(c.ay || 0, 9.8) * .95, -.85, .85);
     c.lean = lerp(c.lean || 0, lean, 1 - Math.exp(-dt * 7));
@@ -9932,7 +9933,7 @@ function arrestOK() { return cutOK() && ARR && !ARR.on && !FOOT.inside && !CITY.
 function nearestStation(x, z) { let b = null, bd = 1e9; for (const m of PLACES.list) if (m.T.id === 'police') { const d = Math.hypot(m.x - x, m.z - z); if (d < bd) { bd = d; b = m; } } return b; }
 function arrestStart(fine) {
   const me = FOOT.on ? { x: FOOT.x, z: FOOT.z } : player.pos, sta = nearestStation(me.x, me.z); if (!sta) return false;
-  Object.assign(ARR, { on: true, st: FOOT.on ? 'setup' : 'exit', t: 0, fine, sta, cop: null, off: null, ca: 0, cc: null });
+  Object.assign(ARR, { el: 0, skip: 0, on: true, st: FOOT.on ? 'setup' : 'exit', t: 0, fine, sta, cop: null, off: null, ca: 0, cc: null });
   if (!FOOT.on) { player.vel.x = player.vel.z = 0; player.vF = 0; footExit(); }
   cine(true); cutCap('🚔 <b>ПОЛИЦИЯ!</b> Руки вверх!'); if (audio) beep(660, .15, .12); vib([60, 40, 60]);
   return true;
@@ -9940,7 +9941,7 @@ function arrestStart(fine) {
 function copOfficer() { return makeHuman({ skin: [0xf1c27d, 0xc68642, 0xe0ac69][Math.floor(Math.random() * 3)], shirt: 0x1e3a8a, pants: 0x0f172a, hair: 0x111111, cap: 0x1e3a8a, jacket: 0x172554, shoe: 0x111111 }); }
 function arrestCuffPose(H) { for (let k = 0; k < 2; k++) { const s = k ? -1 : 1; H.arms[k].sh.rotation.x = .55; H.arms[k].sh.rotation.z = -s * .28; H.arms[k].el.rotation.x = -1.25; } }
 function arrestTick(dt) {
-  if (!ARR || !ARR.on) return; const A = ARR, H = FOOT.H; A.t += dt;
+  if (!ARR || !ARR.on) return; const A = ARR, H = FOOT.H; A.t += dt; A.el += dt;
   if (A.st === 'exit') { if (FOOT.on && !FOOT.anim) { A.st = 'setup'; A.t = 0; } else if (A.t > 4) { A.st = 'setup'; A.t = 0; FOOT.anim = null; } return; }
   if (A.st === 'setup') { // a patrol car pulls up at the kerb, an officer gets out
     FOOT.anim = { type: 'cut' }; CUT.fn = arrestFoot; FOOT.v = 0; CUT.cam = null;
@@ -9993,20 +9994,18 @@ function arrestDriveSetup() {
   const q = rnNearest(S.x, S.z, 120), ang = Math.random() * 6.28, st = streetPoint(S.x + Math.sin(ang) * 260, S.z + Math.cos(ang) * 260, 0, 160) || { x: S.x + 200, z: S.z };
   let R = cityRoute(st.x, st.z, q ? q.x : S.x, q ? q.z : S.z) || []; if (R.length < 2) R = [[st.x, st.z], [S.x, S.z]];
   const cum = [0]; for (let i = 1; i < R.length; i++) cum.push(cum[i - 1] + Math.hypot(R[i][0] - R[i - 1][0], R[i][1] - R[i - 1][1]));
-  const L = cum[cum.length - 1], len = Math.min(L, 95); A.route = R; A.cum = cum; A.s0 = L - len; A.len = len; A.dur = Math.max(3.5, len / 14);
+  const L = cum[cum.length - 1], len = Math.min(L, 110), p0 = routeAt(R, cum, L - len), R2 = [[p0.x, p0.z]]; for (let i = 1; i < R.length; i++) if (cum[i] > L - len + .5) R2.push(R[i]); if (R2.length < 2) R2.push(R[R.length - 1]);
+  const cum2 = [0]; for (let i = 1; i < R2.length; i++) cum2.push(cum2[i - 1] + Math.hypot(R2[i][0] - R2[i - 1][0], R2[i][1] - R2[i - 1][1])); A.rt = { R: R2, cum: cum2, L: cum2[cum2.length - 1] }; A.car = c; taxiInit(A, A.rt); updateCarVisual(c, 0); A.dur = 16;
   if (c.root.parent !== scene) scene.add(c.root); cutFade(false, .45); cutCap('🚔 Едем в участок · ' + districtAt(S.x, S.z).name); if (audio && audio.siren) sirenSet(.06);
 }
 function routeAt(R, cum, s) { let i = 1; while (i < cum.length - 1 && cum[i] < s) i++; const k = clamp((s - cum[i - 1]) / Math.max(.01, cum[i] - cum[i - 1]), 0, 1); return { x: lerp(R[i - 1][0], R[i][0], k), z: lerp(R[i - 1][1], R[i][1], k), h: Math.atan2(R[i][0] - R[i - 1][0], R[i][1] - R[i - 1][1]) }; }
-function arrestDrive(dt) {
-  const A = ARR, c = A.cop, u = clamp(A.t / A.dur, 0, 1), e = u < .85 ? u / .85 * .92 : .92 + (1 - Math.pow(1 - (u - .85) / .15, 2)) * .08, P = routeAt(A.route, A.cum, A.s0 + A.len * e);
-  const lane = 2.2; c.pos.x = P.x - Math.cos(P.h) * lane; c.pos.z = P.z + Math.sin(P.h) * lane; // right-hand lane
-  c.h += wrapA(P.h - c.h) * Math.min(1, dt * 6); if (A.t < .05) c.h = P.h; c.vF = 0; c.vel.x = c.vel.z = 0; updateCarVisual(c, dt);
-  FOOT.x = c.pos.x; FOOT.z = c.pos.z;
-  const fx = Math.sin(c.h), fz = Math.cos(c.h), side = A.t < A.dur * .55 ? 1 : -1;
-  if (A.t < A.dur * .55) cutCamLerp(c.pos.x - fx * 9 + Math.cos(c.h) * 3, 4.2, c.pos.z - fz * 9 - Math.sin(c.h) * 3, c.pos.x + fx * 4, 1.2, c.pos.z + fz * 4, A.t < .05 ? 1 : .1);
+function arrestDrive(dt) { // the patrol car is steered like a real car: it follows the road, never slides sideways
+  const A = ARR, c = A.cop, rem = taxiDrive(A, A.rt, dt, 13); FOOT.x = c.pos.x; FOOT.z = c.pos.z;
+  const fx = Math.sin(c.h), fz = Math.cos(c.h), near = rem < 30;
+  if (!near) cutCamLerp(c.pos.x - fx * 9 + Math.cos(c.h) * 3, 4.2, c.pos.z - fz * 9 - Math.sin(c.h) * 3, c.pos.x + fx * 4, 1.2, c.pos.z + fz * 4, A.t < .05 ? 1 : .1);
   else { const S = A.sta; cutCamLerp(S.x + (c.pos.x - S.x) * .35 + 7, 3, S.z + (c.pos.z - S.z) * .35 + 7, c.pos.x, 1.1, c.pos.z, .06); }
-  if (A.t > A.dur && !A.fo) { A.fo = 1; cutFade(true, .4); }
-  if (A.t > A.dur + .45) arrestCellSetup();
+  if (!A.fo && ((rem < 3.5 && A.dr.sp < 3.6) || A.t > A.dur)) { A.fo = 1; A.t0f = A.t; cutFade(true, .4); }
+  if (A.fo && A.t > A.t0f + .45) arrestCellSetup();
 }
 function arrestCellSetup() {
   const A = ARR, S = A.sta, H = FOOT.H; A.st = 'cell'; A.t = 0; A.fo = 0; CUT.cam = null; if (audio && audio.siren) sirenSet(0);
@@ -10017,7 +10016,7 @@ function arrestCellSetup() {
   shopEnter({ type: T, dx: S.x, dz: S.z, nx, nz, h: Math.atan2(nx, nz), place: 1 }, true);
   H.g.visible = true; Object.assign(FOOT, { x: -5.6, z: -4.25, y: 0, h: 0, camYaw: 0 }); if (INT.kpz) INT.kpz.lock = 1;
   const fine = A.fine; if (!SAVE.unlimited) { SAVE.coins = Math.max(0, SAVE.coins - fine); saveSave(); try { updateCoins(); } catch (_) { } }
-  cutFade(false, .5); A.jail = 10; A.capT = 0;
+  cutFade(false, .5); A.jail = clamp(20 - A.el, 3, 14); A.capT = 0; /* the whole arrest lasts about 20 s */
   if (audio) { noiseBurst(.25, 900, 200, .3, 1, 'lowpass'); setTimeout(() => beep(180, .2, .1), 200); }
   EV.emit('busted', { fine }); feed('🚔 Арестован' + (fine ? ' · штраф ' + fine + ' 💰' : ''), 'red');
 }
@@ -10027,8 +10026,8 @@ function arrestCell(dt) {
   animHuman(H, 0, 0, timeAcc, false); H.hips.position.y = .58; for (const L of H.legs) { L.hip.rotation.x = -1.45; L.knee.rotation.x = 1.5; } for (let k = 0; k < 2; k++) { H.arms[k].sh.rotation.x = -.5; H.arms[k].el.rotation.x = -1.1; } H.torso.rotation.x = .25; H.head.rotation.x = .25 + Math.sin(timeAcc * .7) * .05;
   cutCamLerp(-2.9, 2.2, .9, -5.6, .85, -4.2, A.t < .05 ? 1 : .05);
   const s = Math.max(0, Math.ceil(A.jail));
-  cutCap(`🔒 <b>КПЗ</b> · ${A.fine ? 'штраф ' + A.fine.toLocaleString('ru-RU') + ' 💰 · ' : ''}выпустят через 0:${String(s).padStart(2, '0')} <button id="cutSkip">⏩ Выйти</button>`);
-  if (A.jail <= 0 || A.skip) arrestRelease();
+  cutCap(`🔒 <b>КПЗ</b> · ${A.fine ? 'штраф ' + A.fine.toLocaleString('ru-RU') + ' 💰 · ' : ''}выпустят через 0:${String(s).padStart(2, '0')}`);
+  if (A.jail <= 0) arrestRelease();
 }
 function arrestRelease() {
   const A = ARR, H = FOOT.H; A.on = false; A.skip = 0; H.hips.position.y = .95; H.torso.rotation.x = 0; H.head.rotation.x = 0; Object.assign(FOOT, { x: -5.6, z: -2.6, h: 0, camYaw: 0 }); FOOT.cam.set(-5.6, 2.3, -5.2);
@@ -10038,7 +10037,6 @@ function arrestRelease() {
 }
 document.addEventListener('pointerup', e => { const t = e.target; if (t && t.closest && t.closest('#smClose') && FOOT.menu) { e.preventDefault(); shopMenu(false); } }, true); // the shop card always closes, also on iPad
 document.addEventListener('keydown', e => { if (e.code === 'Escape' && FOOT.menu) shopMenu(false); });
-document.addEventListener('pointerdown', e => { if (e.target && e.target.id === 'cutSkip') { e.preventDefault(); e.stopPropagation(); ARR.skip = 1; } }, true);
 
 /* ---- the holding cell (КПЗ) in every police station: walk in, close the bars, or end up here after an arrest ---- */
 function kpzBuild(S, std, W, D) {
