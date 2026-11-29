@@ -433,7 +433,7 @@ body.hasPhone.citymode #phoneBtn{display:flex}
 #radioBtn{display:none;position:fixed;top:calc(env(safe-area-inset-top) + 96px);left:calc(env(safe-area-inset-left) + 142px);z-index:31;width:40px;height:40px;border-radius:12px;background:rgba(15,23,42,.8);border:1px solid rgba(255,255,255,.18);font-size:20px;align-items:center;justify-content:center;cursor:pointer}body.hasRadio.citymode #radioBtn{display:flex}body.foot #radioBtn{opacity:.4}#phoneBtn.ping{animation:hotP .6s ease-in-out infinite alternate;border-color:#38bdf8}
 #phone{position:fixed;inset:0;z-index:56;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.35)}
 .phFrame{width:min(300px,78vw);height:min(560px,92vh);border-radius:34px;background:#050608;border:3px solid #2b2f36;box-shadow:0 30px 80px rgba(0,0,0,.7);padding:12px 10px 8px;display:flex;flex-direction:column;color:#fff}
-#phoneScr{flex:1;overflow:auto;border-radius:24px;background:linear-gradient(160deg,#1e1b4b,#0f172a 60%,#111827);padding:10px}#phoneClose{text-align:center;opacity:.5;cursor:pointer;padding:6px 0 2px;letter-spacing:-2px}
+#phoneScr{flex:1;overflow:auto;border-radius:24px;background:linear-gradient(160deg,#1e1b4b,#0f172a 60%,#111827);padding:10px}#phoneX{position:absolute;right:14px;top:14px;z-index:3;background:#dc2626;color:#fff;font:900 16px Arial;padding:12px 18px;border-radius:14px;box-shadow:0 4px 14px #0008;cursor:pointer;touch-action:manipulation;user-select:none}#phoneClose{text-align:center;opacity:.5;cursor:pointer;padding:6px 0 2px;letter-spacing:-2px}
 .phTop{display:flex;justify-content:space-between;font:800 15px system-ui;padding:2px 4px 10px}.phTop span{font-size:12px;opacity:.8}
 .phGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px 6px;padding-top:8px}.phApp{text-align:center;cursor:pointer}.phApp i{font-style:normal;display:flex;align-items:center;justify-content:center;width:54px;height:54px;margin:0 auto 4px;border-radius:16px;background:rgba(255,255,255,.1);font-size:28px}.phApp small{font-size:11px}
 .phBack{font:700 13px system-ui;color:#93c5fd;cursor:pointer;padding:2px 2px 8px}.phList{display:flex;flex-direction:column;gap:6px}.phIt{background:rgba(255,255,255,.07);border-radius:12px;padding:8px 10px;cursor:pointer}.phIt b{display:block;font-size:13px}.phIt small{font-size:11.5px;opacity:.8;line-height:1.35}.phIt.on{border:1px solid #22c55e}
@@ -705,7 +705,7 @@ body.cityheli #tN,body.cityheli #tD{display:none!important}
 </div>
 <div class="ib hidden" id="bPause">⏸</div><div class="ib hidden" id="bCam">🎥</div><div class="ib hidden" id="bReset">↺</div>
 <div class="ib hidden" id="bZin">＋</div><div class="ib hidden" id="bZout">－</div>
-<div id="airHint" class="hidden"></div><div id="tAct" class="hidden"></div><div id="footHpW"><div id="footHp"></div></div><div id="hunger"></div><div id="wasted"><b>В БОЛЬНИЦЕ</b></div><div id="stars"></div><div id="bustW"><div id="bustBar"></div></div><div id="mis" class="hidden"></div><div id="gps" class="hidden"><i>➤</i><span></span></div><div id="clock" class="hidden"></div><div id="district"></div><div id="dlg" class="hidden"></div><div id="cineBars"><i></i><i></i></div><div id="cutCap" class="hidden"></div><div id="phoneBtn">📱</div><div id="radioBtn">🌆</div><div id="phone" class="hidden"><div class="phFrame"><div id="phoneScr"></div><div id="phoneClose">━━━</div></div></div><div id="fuelW"><span>⛽</span><div><i id="fuelBar"></i></div></div><div id="footFade"></div><div id="shopMenu" class="hidden"></div><div id="footStamW"><div id="footStam"></div></div><div id="reticle"></div>
+<div id="airHint" class="hidden"></div><div id="tAct" class="hidden"></div><div id="footHpW"><div id="footHp"></div></div><div id="hunger"></div><div id="wasted"><b>В БОЛЬНИЦЕ</b></div><div id="stars"></div><div id="bustW"><div id="bustBar"></div></div><div id="mis" class="hidden"></div><div id="gps" class="hidden"><i>➤</i><span></span></div><div id="clock" class="hidden"></div><div id="district"></div><div id="dlg" class="hidden"></div><div id="cineBars"><i></i><i></i></div><div id="cutCap" class="hidden"></div><div id="phoneBtn">📱</div><div id="radioBtn">🌆</div><div id="phone" class="hidden"><div id="phoneX">✕ ЗАКРЫТЬ</div><div class="phFrame"><div id="phoneScr"></div><div id="phoneClose">━━━</div></div></div><div id="fuelW"><span>⛽</span><div><i id="fuelBar"></i></div></div><div id="footFade"></div><div id="shopMenu" class="hidden"></div><div id="footStamW"><div id="footStam"></div></div><div id="reticle"></div>
 <div id="keyHint" class="hidden"><span><kbd>W</kbd><kbd>↑</kbd> газ</span><span><kbd>S</kbd><kbd>↓</kbd> тормоз</span><span><kbd>A</kbd><kbd>D</kbd> руль</span><span><kbd>Space</kbd> дрифт</span><span><kbd>Shift</kbd><kbd>Q</kbd> нитро</span><span><kbd>C</kbd> камера</span><span><kbd>R</kbd> на трассу</span><span><kbd>H</kbd> сигнал</span><span><kbd>Esc</kbd> пауза</span></div>
 <div id="err" class="hidden"></div>
 </div>
@@ -8954,6 +8954,15 @@ function econAction() {
 }
 $('phoneBtn').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); phoneToggle(); });
 $('phoneClose').addEventListener('pointerdown', e => { e.preventDefault(); phoneToggle(false); });
+/* closing: the red button, the dark backdrop, Esc — each on every event type, since touch devices differ */
+for (const ev of ['pointerup', 'click', 'touchend']) $('phoneX').addEventListener(ev, e => { e.preventDefault(); e.stopPropagation(); if (PHONE.open) phoneToggle(false); }, true);
+$('phone').addEventListener('pointerup', e => { if (e.target.id === 'phone' && PHONE.open) phoneToggle(false); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && PHONE.open) phoneToggle(false); });
+/* taps inside the phone: fire on pointerup (a drag that scrolls does not count) so a swallowed click cannot leave it dead */
+{ const scr = $('phoneScr'); let d0 = null;
+  scr.addEventListener('pointerdown', e => { d0 = [e.clientX, e.clientY]; }, true);
+  scr.addEventListener('pointerup', e => { if (!d0 || Math.hypot(e.clientX - d0[0], e.clientY - d0[1]) > 9) return; const t = e.target.closest && e.target.closest('[data-app],[data-way],[data-p],[data-go],[data-buy],[data-k],button'); if (t && typeof t.onclick === 'function') { PHONE._pu = performance.now(); t.onclick(e); } }, true);
+  scr.addEventListener('click', e => { if (performance.now() - (PHONE._pu || 0) < 700) { e.stopPropagation(); e.preventDefault(); } }, true); }
 addEventListener('keydown', e => { if (e.code === 'KeyT' && state === 'race' && settings.mode === 'free' && !e.repeat && !(e.target && e.target.tagName === 'INPUT')) phoneToggle(); });
 
 function homeInterior(S, T, std, box) { // your apartment: bed, sofa, TV, wardrobe, kitchen
