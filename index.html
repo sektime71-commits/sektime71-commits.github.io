@@ -714,7 +714,7 @@ body.cityheli #tN,body.cityheli #tD{display:none!important}
 // real loading progress: the game calls ldStep(text, percent) between generation stages
 window.ldStep=(t,p)=>{const L=document.getElementById('loading'),s=document.getElementById('ldStage'),b=document.getElementById('ldBar');if(!L)return;L.classList.add('real');if(s&&t)s.textContent=t;if(b&&p!=null)b.style.width=Math.max(3,Math.min(100,p))+'%';};
 try{const t=localStorage.getItem('sr3d_track')||'',g=localStorage.getItem('sr3d_game');if((t==='metro'||!t)&&(!g||g==='free'))document.getElementById('loading').classList.add('sa');window.ldStep(t==='metro'?'Загружаем «Открытый город»…':'Загружаем трассу…',6);}catch(_){}
-window.addEventListener('error',e=>{const el=document.getElementById('err');el.classList.remove('hidden');el.textContent+='Ошибка: '+(e.message||e)+(e.lineno?' (стр. '+e.lineno+')':'')+'\n';});
+window.addEventListener('error',e=>{if(/ResizeObserver loop/.test(e.message||''))return;const el=document.getElementById('err');el.classList.remove('hidden');el.textContent+='Ошибка: '+(e.message||e)+(e.lineno?' (стр. '+e.lineno+')':'')+'\n';});
 window.addEventListener('unhandledrejection',e=>{const el=document.getElementById('err');el.classList.remove('hidden');el.textContent+='Ошибка: '+(e.reason&&e.reason.message||e.reason)+'\n';});
 if('serviceWorker' in navigator && /github\.io$/.test(location.hostname) && window.top===window){navigator.serviceWorker.register('sw.js').catch(()=>{});}
 setTimeout(()=>{if(!window.__gameReady){const l=document.getElementById('loading');l.firstElementChild.textContent='Не удаётся загрузить 3D-движок. Проверь интернет и обнови страницу.';}},25000);
@@ -2101,7 +2101,8 @@ function vehPlacesSetup() {
   if (!CITY || !CITY.on || settings.mode !== 'free') return;
   const C = CITY.G, TY = placeTypes(), want = [['police', 'cbd'], ['police', 'old'], ['service', 'ind'], ['service', 'res'], ['service', 'bay'], ['hospital', 'res'], ['hospital', 'cbd'], ['gym', 'south'], ['gym', 'cbd'], ['bar', 'old'], ['bar', 'bay'], ['bar', 'port'], ['casino', 'cbd'], ['casino', 'bay'], ['club', 'old'], ['club', 'south']];
   for (const [ty, dist] of want) {
-    const q = bldFront(dist, (x, z) => MIS.marks.concat(PROP.marks, PLACES.list).every(m => Math.hypot(m.x - x, m.z - z) > 70));
+    const free = (x, z) => MIS.marks.concat(PROP.marks, PLACES.list).every(m => Math.hypot(m.x - x, m.z - z) > 70), noShop = (x, z) => { try { return SHOPS.every(s => Math.hypot((s.dx ?? s.x) - x, (s.dz ?? s.z) - z) > 26); } catch (_) { return true; } }; // never on a building that already has a shop sign
+    const q = bldFront(dist, (x, z) => free(x, z) && noShop(x, z)) || bldFront(dist, free);
     if (!q) continue; const T = TY[ty], g = makeBeacon(ty === 'police' ? 0x3b82f6 : ty === 'bar' ? 0xc026d3 : ty === 'gym' ? 0xea580c : 0xf97316, T.icon, 12); g.position.set(q.x, 0, q.z);
     PLACES.list.push({ T, x: q.x, z: q.z, g, h: q.h });
   }
@@ -8110,7 +8111,7 @@ function stealCar(c, fromParked, jack) {
     const prop = new Car({ model: own.model, tune: own.tune }, 'Твоя машина', false); placeCarAt(prop, own.x, own.z, own.h); prop.hold = true; prop.grid = true; prop.free = true; if (prop.driver) prop.driver.visible = false; updateCarVisual(prop, 0); CITY.ownCar = prop; npcs.push(prop); prop.ownProp = true;
   }
   if (c.root) { scene.remove(c.root); c.dispose(); }
-  if (jack && FOOT.on && FOOT.H && !NODE_TEST && !FOOT.anim) { FOOT.park = null; carAnimStart('enter'); jackStart(jack); setEngineVoice(); return; }
+  if (jack && FOOT.on && FOOT.H && !NODE_TEST && !FOOT.anim) { np.vel.x = np.vel.z = 0; np.vF = 0; FOOT.park = { x: np.pos.x, z: np.pos.z, h: np.h }; carAnimStart('enter'); jackStart(jack); setEngineVoice(); return; }
   FOOT.on = false; FOOT.inside = false; if (FOOT.H && FOOT.H.g.parent) FOOT.H.g.parent.remove(FOOT.H.g); footUI(false); if (FOOT.mark) FOOT.mark.visible = false; FOOT.park = null;
   snapCamera(); setEngineVoice();
 }
@@ -8493,7 +8494,7 @@ function lifeTick(dt) {
   if (!LIFE || !CITY || !CITY.on || settings.mode !== 'free' || state !== 'race' || CITY.inPark) return;
   const me = FOOT.on ? { x: FOOT.x, z: FOOT.z } : player.pos, G = CITY.G, ms = pedMeshes();
   // district
-  const D = districtAt(me.x, me.z); if (D.id !== LIFE.district) { LIFE.district = D.id; if (LIFE.distT > 0 || raceTime > 3) { const el = $('district'); if (el) { el.textContent = D.icon + ' ' + D.name; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show'); } } LIFE.distT = 1; }
+  const D = districtAt(me.x, me.z); if (D.id !== LIFE.district && !FOOT.inside && !CITY.inPark) { /* interiors use local coordinates: no district banner */ LIFE.district = D.id; if (LIFE.distT > 0 || raceTime > 3) { const el = $('district'); if (el) { el.textContent = D.icon + ' ' + D.name; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show'); } } LIFE.distT = 1; }
   // how many people are outside: night and rain empty the streets
   const night = DAY.t < 6 || DAY.t >= 23 ? .35 : DAY.t < 8 || DAY.t >= 21 ? .7 : 1, wet = 1 - WX.rain * .45 - LIFE.storm * .3;
   const want = Math.round(LIFE.peds.length * clamp(night * wet * D.peds, .2, 1));
@@ -8937,7 +8938,7 @@ function econSetup() {
 function econTick(dt) {
   if (!CITY || !CITY.on || settings.mode !== 'free' || state !== 'race') return;
   if ((econTick.t = (econTick.t || 0) + dt) > 30) { econTick.t = 0; CS.last = [Math.round(player.pos.x), Math.round(player.pos.z), Math.round(DAY.t * 10) / 10]; csSave(); } // autosave
-  if (PHONE.way) { const me = FOOT.on ? { x: FOOT.x, z: FOOT.z } : player.pos; if (Math.hypot(PHONE.way.x - me.x, PHONE.way.z - me.z) < 15) { PHONE.way = null; flash('📍 Ты на месте', 1.2); } }
+  if (PHONE.way && !(RNDEV.cur && RNDEV.cur.kind === 'hitch' && RNDEV.cur.acc)) { const me = FOOT.on ? { x: FOOT.x, z: FOOT.z } : player.pos; if (Math.hypot(PHONE.way.x - me.x, PHONE.way.z - me.z) < 15) { PHONE.way = null; flash('📍 Ты на месте', 1.2); } }
   if (PHONE.open && PHONE.app === 'map' && (econTick.m = (econTick.m || 0) + dt) > .5) { econTick.m = 0; const cv = $('phMap'); if (cv) drawCityMap(cv); }
 }
 function econAction() {
@@ -9236,12 +9237,12 @@ function rndEvTick(dt) {
     const H = E.ped, me = player.pos, d = Math.hypot(H.x - me.x, H.z - me.z);
     if (!E.boarded) { animHuman(H.H, 0, 0, timeAcc, false); H.H.arms[1].sh.rotation.x = -2.4 + Math.sin(timeAcc * 5) * .3; H.g.rotation.y = Math.atan2(me.x - H.x, me.z - H.z); }
     if (!E.acc) { misHUD('👍 ПОПУТЧИК', 'Человек голосует у дороги. Подвезёшь?', Math.max(0, 30 - E.t), null, [['🚗 ПОДВЕЗТИ', 'hAcc', () => { E.acc = 1; E.t = 0; MIS.target = null; PHONE.way = { x: H.x, z: H.z }; RADAR.routeT = 0; flash('📍 Подъедь к человеку и остановись рядом', 2); }], ['НЕТ', 'hNo', () => { rndEvEnd(); flash('Ты проехал мимо', 1.2); }]]); if (E.t > 30) rndEvEnd(); return; }
-    if (!E.picked) { PHONE.way = { x: H.x, z: H.z };
+    if (!E.picked) { if (!PHONE.way || Math.hypot(PHONE.way.x - H.x, PHONE.way.z - H.z) > 1) PHONE.way = { x: H.x, z: H.z }; MIS.target = null;
       misHUD('👍 ПОПУТЧИК', FOOT.on ? 'Нужна машина — сядь за руль' : d < 10 ? (Math.abs(player.vF) < 3 ? 'Попутчик садится…' : 'Остановись рядом с ним') : 'Подъедь к человеку · ' + Math.round(d) + ' м', Math.max(0, 120 - E.t));
       if (!FOOT.on && d < 10 && Math.abs(player.vF) < 3) { E.stopT = (E.stopT || 0) + dt; if (E.stopT > .5) hitchBoard(E); } else E.stopT = 0;
       if (E.t > 120) { feed('👍 Попутчик уехал на другой машине', ''); rndEvEnd(); } return; }
     if (E.boardT > 0) { E.boardT -= dt; const k = 1 - E.boardT / 1.2; H.x += (me.x - H.x) * Math.min(1, k * .2); H.z += (me.z - H.z) * Math.min(1, k * .2); H.g.position.set(H.x, CG_PAVE, H.z); animHuman(H.H, timeAcc * 9, 1, timeAcc, false); if (E.boardT <= 0) H.g.visible = false; return; }
-    const dd = Math.hypot(E.dx - me.x, E.dz - me.z); misHUD('👍 ПОПУТЧИК', 'Довези до метки · ' + Math.round(dd) + ' м', null);
+    const dd = Math.hypot(E.dx - me.x, E.dz - me.z); if (!PHONE.way || PHONE.way.x !== E.dx) { PHONE.way = { x: E.dx, z: E.dz }; RADAR.routeT = 0; } misHUD('👍 ПОПУТЧИК', 'Довези до метки · ' + Math.round(dd) + ' м', null);
     if (dd < 12 && Math.abs(player.vF) < 3) { const tip = REP.v > 20 ? 600 : 350; payout(tip, 'Подвёз попутчика'); REP.add(2, 'Добрый водитель'); rndEvEnd(); return; }
     if (player.impact > 8) { E.scared = (E.scared || 0) + 1; player.impact = 0; if (E.scared >= 3) { flash('😱 Попутчик: «Останови! Я выйду!»', 2); REP.add(-2, 'Напугал попутчика'); rndEvEnd(); } else feed('😨 Попутчик: «Аккуратнее!»', 'red'); }
   }
