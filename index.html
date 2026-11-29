@@ -2725,7 +2725,7 @@ function cgRoads() {
     }
   }
   // junction plates (convex hull of the road ends) and pavement corners
-  const zebras = [];
+  const zebras = [], stops = [];
   RN.nodes.forEach((nd, ni) => {
     const inc = nd.e.map(id => RN.edges[id]).filter(e => e.cls !== 'track'); if (!inc.length) return;
     if (nd.e.length === 2 && nd.r === 0) return;
@@ -2745,7 +2745,10 @@ function cgRoads() {
       cgQuad(BW, [al[0], y, al[1]], [alo[0], y, alo[1]], [bro[0], y, bro[1]], [br[0], y, br[1]], [[0, 0], [.8, 0], [.8, .8], [0, .8]], [nd.x, -10, nd.z]);
       cgQuad(BCc, [al[0], .02, al[1]], [br[0], .02, br[1]], [br[0], y, br[1]], [al[0], y, al[1]], [[0, 0], [1, 0], [1, .3], [0, .3]], [ (al[0] + br[0]) / 2 * 2 - nd.x, .07, (al[1] + br[1]) / 2 * 2 - nd.z]);
     }
-    if (nd.light) for (const E of ends) if (!E.trk) zebras.push([E.x + E.tx * 2.2, E.z + E.tz * 2.2, Math.atan2(E.tx, E.tz), E.hw * 2 - 1]);
+    const inC = Math.hypot(nd.x - RN.C.x, nd.z - RN.C.z) < RN.R - 20, jn = ends.length >= 3 && !ends.some(E => E.trk);
+    if (nd.light || (jn && inC)) for (const E of ends) if (!E.trk) zebras.push([E.x + E.tx * 2.2, E.z + E.tz * 2.2, Math.atan2(E.tx, E.tz), E.hw * 2 - 1]);
+    // stop line across the incoming half of every junction approach (cars drive on the right, towards the node along -t)
+    if (jn) for (const E of ends) if (!E.trk && E.hw > 2.5) { const o = (nd.light || inC) ? 4.5 : 1.2; stops.push([E.x + E.tx * o + E.tz * E.hw / 2, E.z + E.tz * o - E.tx * E.hw / 2, Math.atan2(E.tx, E.tz), E.hw - .5]); }
     nd.ends = ends;
   });
   let meshes = 0;
@@ -2754,6 +2757,8 @@ function cgRoads() {
     streamAdd({ kind: 'road', x: bx.x, z: bx.z, r: bx.r, showR: 640, make: () => { const g = new THREE.Group(); for (const [key, B] of parts) g.add(bufMesh(B, MT[key], false)); return g; } }); }
   if (zebras.length) { const zm = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 3).rotateX(-Math.PI / 2), MT.zebra, zebras.length), d = new THREE.Object3D();
     zebras.forEach(([x, z, h, w], k) => { d.position.set(x, yAt(x, z) + .03, z); d.rotation.set(0, h, 0); d.scale.set(w, 1, 1); d.updateMatrix(); zm.setMatrixAt(k, d.matrix); }); zm.renderOrder = 1; zm.computeBoundingSphere(); scene.add(zm); RN.zebraI = zm; }
+  if (stops.length) { const sm = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, .45).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xdadada, polygonOffset: true, polygonOffsetFactor: -4 }), stops.length), d = new THREE.Object3D();
+    stops.forEach(([x, z, h, w], k) => { d.position.set(x, yAt(x, z) + .03, z); d.rotation.set(0, h, 0); d.scale.set(w, 1, 1); d.updateMatrix(); sm.setMatrixAt(k, d.matrix); }); sm.renderOrder = 1; sm.computeBoundingSphere(); scene.add(sm); RN.stopI = sm; }
   RN.roadMeshes = meshes; RN.mats = MT;
 }
 function cgHull(P) { P = P.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]); const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]), lo = [], up = [];
@@ -2796,6 +2801,8 @@ function cgPaint(g, Wpx, pal, detail, quick, win) {
   g.lineCap = g.lineJoin = 'round';
   for (const e of RN.edges) stroke(e, (e.cls === 'track' ? HALF * 2 : e.w) + (detail ? CG_SIDE * 2 : 0), detail ? '#8f8c86' : e.cls === 'track' ? '#c7cdd6' : e.w >= 15 ? '#a9b1bc' : '#868f9b');
   if (detail) for (const e of RN.edges) stroke(e, e.cls === 'track' ? HALF * 2 : e.w, '#34363b');
+  if (detail) { g.lineCap = 'butt'; for (const e of RN.edges) { if (e.cls === 'track' || e.cls === 'cul') continue; // lane markings on the sharp near-ground tiles too
+    if (e.w >= 15) { stroke(e, .55, '#d9b740'); stroke(e, .18, '#34363b'); } else if (e.cls !== 'lane') { g.setLineDash([3 * m, 3 * m]); stroke(e, .2, '#d6d6d6'); g.setLineDash([]); } } g.lineCap = 'round'; }
   if (!detail) for (const e of RN.edges) if (e.cls === 'hwy' || e.cls === 'blvd') stroke(e, e.w * .35, e.cls === 'hwy' ? '#e3c25a' : '#cfd5de');
   if (!detail) g.restore();
 }
@@ -9794,6 +9801,7 @@ function cutEnd() { CUT.fn = null; CUT.cam = null; window.__camOv = null; cine(f
 // called from the on-foot tick while FOOT.anim.type === 'cut'
 function cutFootTick(dt) { if (CUT.fn) CUT.fn(dt); else FOOT.anim = null; }
 const cutSm = x => smooth(clamp(x, 0, 1));
+function cutPick(x, z, r, avoid, pref) { let best = null, bs = -1e9; for (let k = 0; k < 12; k++) { const a = (pref || 0) + k / 12 * Math.PI * 2, cx = x + Math.sin(a) * r, cz = z + Math.cos(a) * r; let s = 0; for (const [ax, az] of avoid) s = Math.min(s || 1e9, Math.hypot(ax - cx, az - cz)); s -= k * .05; if (s > bs) { bs = s; best = [cx, cz]; } } return best; }
 function cutWalk(H, x0, z0, x1, z1, k, ph) { FOOT.x = lerp(x0, x1, k); FOOT.z = lerp(z0, z1, k); if (Math.hypot(x1 - x0, z1 - z0) > .05) FOOT.h = Math.atan2(x1 - x0, z1 - z0); animHuman(H, ph, k > 0 && k < 1 ? .8 : 0, timeAcc, false); }
 function cutPlace(H) { H.g.position.set(FOOT.x, FOOT.y, FOOT.z); H.g.rotation.set(0, FOOT.h, 0); }
 
@@ -9862,7 +9870,7 @@ function arrestOK() { return cutOK() && ARR && !ARR.on && !FOOT.inside && !CITY.
 function nearestStation(x, z) { let b = null, bd = 1e9; for (const m of PLACES.list) if (m.T.id === 'police') { const d = Math.hypot(m.x - x, m.z - z); if (d < bd) { bd = d; b = m; } } return b; }
 function arrestStart(fine) {
   const me = FOOT.on ? { x: FOOT.x, z: FOOT.z } : player.pos, sta = nearestStation(me.x, me.z); if (!sta) return false;
-  Object.assign(ARR, { on: true, st: FOOT.on ? 'setup' : 'exit', t: 0, fine, sta, cop: null, off: null });
+  Object.assign(ARR, { on: true, st: FOOT.on ? 'setup' : 'exit', t: 0, fine, sta, cop: null, off: null, ca: 0, cc: null });
   if (!FOOT.on) { player.vel.x = player.vel.z = 0; player.vF = 0; footExit(); }
   cine(true); cutCap('🚔 <b>ПОЛИЦИЯ!</b> Руки вверх!'); if (audio) beep(660, .15, .12); vib([60, 40, 60]);
   return true;
@@ -9891,7 +9899,8 @@ function arrestFoot(dt) { // runs inside the on-foot tick: poses, walking, camer
     if (dd > .05) { A.ox += (tx - A.ox) / dd * Math.min(sp, dd); A.oz += (tz - A.oz) / dd * Math.min(sp, dd); }
     o.g.position.set(A.ox, y, A.oz); o.g.rotation.y = Math.atan2(FOOT.x - A.ox, FOOT.z - A.oz); animHuman(o, t * 8, dd > .1 ? .8 : 0, timeAcc, false); o.arms[1].sh.rotation.x = -1.3; o.arms[1].el.rotation.x = -.2;
     FOOT.h = Math.atan2(dx, dz); animHuman(H, 0, 0, timeAcc, false); const up = cutSm(t / .4); for (let k = 0; k < 2; k++) { H.arms[k].sh.rotation.x = -2.9 * up; H.arms[k].sh.rotation.z = (k ? -1 : 1) * .3 * up; H.arms[k].el.rotation.x = -.35 * up; }
-    cutCamLerp(mx + px * 6.5, 2.3, mz + pz * 6.5, mx, 1.2, mz, t < .05 ? 1 : .08);
+    if (!A.ca) { const s1 = Math.hypot(mx + px * 6.5 - c.pos.x, mz + pz * 6.5 - c.pos.z) + Math.hypot(mx + px * 6.5 - player.pos.x, mz + pz * 6.5 - player.pos.z), s2 = Math.hypot(mx - px * 6.5 - c.pos.x, mz - pz * 6.5 - c.pos.z) + Math.hypot(mx - px * 6.5 - player.pos.x, mz - pz * 6.5 - player.pos.z); A.ca = s1 >= s2 ? 1 : -1; }
+    cutCamLerp(mx + px * 6.5 * A.ca, 2.3, mz + pz * 6.5 * A.ca, mx, 1.2, mz, .08);
     if (dd < .12 || t > 3.2) { A.st = 'cuff'; A.t = 0; cutCap('🔗 <b>Наручники.</b> Ты задержан'); } }
   else if (A.st === 'cuff') { // turn around, hands behind the back, click-click
     const k = cutSm(t / .5); FOOT.h = Math.atan2(dx, dz) + Math.PI * k; animHuman(H, 0, 0, timeAcc, false);
@@ -9899,7 +9908,7 @@ function arrestFoot(dt) { // runs inside the on-foot tick: poses, walking, camer
     const bx = FOOT.x - Math.sin(FOOT.h) * .7, bz = FOOT.z - Math.cos(FOOT.h) * .7; A.ox += (bx - A.ox) * Math.min(1, dt * 5); A.oz += (bz - A.oz) * Math.min(1, dt * 5);
     o.g.position.set(A.ox, y, A.oz); o.g.rotation.y = Math.atan2(FOOT.x - A.ox, FOOT.z - A.oz); animHuman(o, 0, 0, timeAcc, false); o.arms[0].sh.rotation.x = o.arms[1].sh.rotation.x = -1.2; o.arms[0].el.rotation.x = o.arms[1].el.rotation.x = -.6;
     if (audio && !A.clk && t > .7) { A.clk = 1; beep(2400, .03, .12); setTimeout(() => beep(2600, .03, .12), 110); vib(15); }
-    cutCamLerp(FOOT.x + Math.sin(FOOT.h) * 2.6 + Math.cos(FOOT.h) * 1.4, 1.75, FOOT.z + Math.cos(FOOT.h) * 2.6 - Math.sin(FOOT.h) * 1.4, FOOT.x, 1.25, FOOT.z, .07);
+    if (!A.cc) A.cc = cutPick(FOOT.x, FOOT.z, 3.6, [[c.pos.x, c.pos.z], [player.pos.x, player.pos.z]], FOOT.h); cutCamLerp(A.cc[0], 1.8, A.cc[1], FOOT.x, 1.2, FOOT.z, .07);
     if (t > 1.5) { A.st = 'walk'; A.t = 0; A.clk = 0; A.w0 = { x: FOOT.x, z: FOOT.z }; const rx = -Math.cos(c.h), rz = Math.sin(c.h); A.door = { x: c.pos.x + rx * 1.45 - Math.sin(c.h) * .55, z: c.pos.z + rz * 1.45 - Math.cos(c.h) * .55 }; cutCap('🚓 В машину'); } }
   else if (A.st === 'walk') { // the officer escorts you to the back door
     const d0 = Math.hypot(A.door.x - A.w0.x, A.door.z - A.w0.z), T = Math.max(.6, d0 / 1.6), k = cutSm(t / T); cutWalk(H, A.w0.x, A.w0.z, A.door.x, A.door.z, k, t * 7); arrestCuffPose(H);
