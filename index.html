@@ -2376,6 +2376,7 @@ function rnPoint(e, s) { // point + tangent at distance s along edge polyline
   return { x, z, tx, tz, h: Math.atan2(tx, tz) };
 }
 function rnBuildIndex() { // spatial hash of edge segments for nearest-road queries
+  for (const e of RN.edges) { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const [x, z] of e.pts) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); } e.bb = [x0, z0, x1, z1]; }
   const C = 50, H = new Map();
   for (const e of RN.edges) for (let i = 0; i < e.pts.length - 1; i++) { const a = e.pts[i], b = e.pts[i + 1], x0 = Math.floor(Math.min(a[0], b[0]) / C), x1 = Math.floor(Math.max(a[0], b[0]) / C), z0 = Math.floor(Math.min(a[1], b[1]) / C), z1 = Math.floor(Math.max(a[1], b[1]) / C); for (let x = x0; x <= x1; x++) for (let z = z0; z <= z1; z++) { const k = x * 73856 + z; if (!H.has(k)) H.set(k, []); H.get(k).push([e.id, i]); } }
   RN.hash = H; RN.hC = C;
@@ -2670,10 +2671,11 @@ function lightGreen(nd, eid) { if (!nd.light) return 2; const t = (timeAcc + nd.
 const CG_GROUND = { down: '#77746d', plaza: '#5f7d3f', old: '#7b6f61', res: '#62744a', sub2: '#66734c', sub: '#5b7a3d', ind: '#6a6862', port: '#74736e', park: '#4d7a33', sea: '#a19a8a' };
 const CG_MAP = { down: '#4b5059', plaza: '#3f6b34', old: '#5b5249', res: '#4a5a43', sub2: '#4d5a45', sub: '#4f6640', ind: '#4d4a45', port: '#46474b', park: '#3f6b34', sea: '#5d6066' };
 function cgZoneGrid() { const S = 300, Z = new Array(S * S), x0 = RN.C.x - 1500, z0 = RN.C.z - 1500; for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) Z[j * S + i] = RN.zoneAt(x0 + (i + .5) * 10, z0 + (j + .5) * 10); RN.zg = Z; }
-function cgPaint(g, Wpx, pal, detail, quick) {
+function cgPaint(g, Wpx, pal, detail, quick, win) {
   const S = 300, k = Wpx / S, C = RN.C, X = x => (x - C.x + 1500) / 3000 * Wpx, Z = z => (z - C.z + 1500) / 3000 * Wpx, m = Wpx / 3000;
   if (!detail) { g.fillStyle = '#24557f'; g.fillRect(0, 0, Wpx, Wpx); }
-  for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) { if (!detail && Math.hypot((i + .5) * 10 - 1500, (j + .5) * 10 - 1500) > RN.R + 31) continue; g.fillStyle = pal[RN.zg[j * S + i]] || pal.sea; g.fillRect(Math.floor(i * k), Math.floor(j * k), Math.ceil(k) + 1, Math.ceil(k) + 1); }
+  const I0 = win ? Math.max(0, win.i0) : 0, I1 = win ? Math.min(S, win.i1) : S, J0 = win ? Math.max(0, win.j0) : 0, J1 = win ? Math.min(S, win.j1) : S;
+  for (let j = J0; j < J1; j++) for (let i = I0; i < I1; i++) { if (!detail && Math.hypot((i + .5) * 10 - 1500, (j + .5) * 10 - 1500) > RN.R + 31) continue; g.fillStyle = pal[RN.zg[j * S + i]] || pal.sea; g.fillRect(Math.floor(i * k), Math.floor(j * k), Math.ceil(k) + 1, Math.ceil(k) + 1); }
   // embankment and beach between the coast road and the quay
   if (!detail) { g.save(); g.beginPath(); g.arc(X(C.x), Z(C.z), (RN.R + 31) * m, 0, Math.PI * 2); g.clip(); }
   g.save(); g.beginPath(); for (let a = 0; a <= Math.PI * 2 + .01; a += .02) { const r = RN.coast(a) + 4; const x = X(C.x + Math.sin(a) * r), z = Z(C.z + Math.cos(a) * r); a ? g.lineTo(x, z) : g.moveTo(x, z); } g.arc(X(C.x), Z(C.z), (RN.R + 31) * m, 0, Math.PI * 2, true); g.fillStyle = detail ? '#a59d8e' : '#7d7a74'; g.fill('evenodd'); g.restore();
@@ -2682,7 +2684,7 @@ function cgPaint(g, Wpx, pal, detail, quick) {
   for (const L of RN.lakes || []) { g.save(); g.translate(X(L.x), Z(L.z)); g.rotate(-L.a); g.beginPath(); g.ellipse(0, 0, L.rx * m, L.rz * m, 0, 0, Math.PI * 2); g.fillStyle = detail ? '#6f8f55' : '#2f6fa3'; g.fill(); g.restore(); }
   if (!detail) { g.fillStyle = '#30353d'; for (const b of RN.blds) { if (b.ghost) continue; g.save(); g.translate(X(b.cx), Z(b.cz)); g.rotate(Math.atan2(b.s, b.c)); g.fillRect(-b.hw * m, -b.hd * m, b.hw * 2 * m, b.hd * 2 * m); g.restore(); } }
   if (RN.stadium) { const S = RN.stadium; g.save(); g.translate(X(S.x), Z(S.z)); g.rotate(-S.rot); g.beginPath(); g.ellipse(0, 0, 82 * m, 62 * m, 0, 0, Math.PI * 2); g.fillStyle = detail ? '#8f8c86' : '#5d6168'; g.fill(); g.beginPath(); g.ellipse(0, 0, 60 * m, 42 * m, 0, 0, Math.PI * 2); g.fillStyle = '#3f8a3a'; g.fill(); g.restore(); }
-  const stroke = (e, w, col) => { g.strokeStyle = col; g.lineWidth = Math.max(1, w * m); g.beginPath(); e.pts.forEach(([x, z], i) => i ? g.lineTo(X(x), Z(z)) : g.moveTo(X(x), Z(z))); g.stroke(); };
+  const stroke = (e, w, col) => { if (win && e.bb && (e.bb[2] < win.x0 - 30 || e.bb[0] > win.x1 + 30 || e.bb[3] < win.z0 - 30 || e.bb[1] > win.z1 + 30)) return; g.strokeStyle = col; g.lineWidth = Math.max(1, w * m); g.beginPath(); e.pts.forEach(([x, z], i) => i ? g.lineTo(X(x), Z(z)) : g.moveTo(X(x), Z(z))); g.stroke(); };
   g.lineCap = g.lineJoin = 'round';
   for (const e of RN.edges) stroke(e, (e.cls === 'track' ? HALF * 2 : e.w) + (detail ? CG_SIDE * 2 : 0), detail ? '#8f8c86' : e.cls === 'track' ? '#c7cdd6' : e.w >= 15 ? '#a9b1bc' : '#868f9b');
   if (detail) for (const e of RN.edges) stroke(e, e.cls === 'track' ? HALF * 2 : e.w, '#34363b');
@@ -2787,14 +2789,38 @@ function streamTick(dt, force) {
   if (STREAM.lx == null || Math.hypot(cx - STREAM.lx, cz - STREAM.lz) > 150) force = true; // first frame or a teleport: load what is around right now
   STREAM.lx = cx; STREAM.lz = cz;
   if ((STREAM.t -= dt) <= 0 || force) { STREAM.t = .25; STREAM.q.length = 0;
+    // only what the camera can see is requested (plus a small ring around you); in view and close comes first
+    const fr = STREAM.fr || (STREAM.fr = new THREE.Frustum()), sp = STREAM.sp || (STREAM.sp = new THREE.Sphere()); camera.updateMatrixWorld(); fr.setFromProjectionMatrix(_stM.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
     for (const it of STREAM.items) { it.d = Math.hypot(it.x - cx, it.z - cz) - it.r; if (it.lod) continue; const show = it.kind === 'bld' ? det : it.showR, lr = Math.min(show + 120, far + 60);
-      if (!it.obj && it.d < lr) STREAM.q.push(it); else if (it.obj && it.d > Math.min(show + 300, far + 260)) streamFree(it); }
-    STREAM.q.sort((a, b) => a.d - b.d); }
+      if (!it.obj && it.d < lr) { sp.center.set(it.x, 30, it.z); sp.radius = it.r + 60; it.view = fr.intersectsSphere(sp); if (it.view || it.d < 140 || force) STREAM.q.push(it); }
+      else if (it.obj && it.d > Math.min(show + 300, far + 260)) streamFree(it); }
+    STREAM.q.sort((a, b) => (a.d - (a.view ? 200 : 0)) - (b.d - (b.view ? 200 : 0))); }
   const t0 = performance.now(); let n = 0;
   while (STREAM.q.length && (force || (n < 3 && performance.now() - t0 < 5))) { const it = STREAM.q.shift(); if (!it.obj) { streamLoad(it); n++; } }
   for (const it of STREAM.items) { if (it.lod) continue; if (it.obj) it.obj.visible = it.d < Math.min(it.kind === 'bld' ? det : it.showR, far); }
   for (const it of STREAM.items) { if (!it.lod) continue; const need = it.d < far && it.members.some(m => !(m.obj && m.obj.visible)); if (need && !it.obj) streamLoad(it); if (it.obj) it.obj.visible = need; if (!need && it.obj && it.d > far + 400) streamFree(it); }
 }
+const _stM = new THREE.Matrix4();
+/* ---- sharp ground near the camera: 256 m tiles painted at ~0.5 m per pixel, streamed in and out like GTA texture dictionaries ---- */
+var GT = { tiles: new Map(), S: 256, P: 512, t: 0, made: 0, freed: 0 };
+function groundTileTick(dt) {
+  if (!RN || !RN.zg || !TRK.open || state === 'loading') return; if ((GT.t -= dt) > 0) return; GT.t = .12;
+  const S = GT.S, cx = camera.position.x, cz = camera.position.z, R = LOWQ || curQ === 'low' ? 300 : 420, gx0 = RN.C.x - 1536, gz0 = RN.C.z - 1536;
+  for (const [k, T] of GT.tiles) if (Math.hypot(T.x - cx, T.z - cz) > R + 260) { scene.remove(T.m); T.m.geometry.dispose(); T.m.material.map.dispose(); T.m.material.dispose(); GT.tiles.delete(k); GT.freed++; }
+  let best = null, bd = 1e9; const fwdx = Math.sin(Math.atan2(camera.getWorldDirection(_stV).x, _stV.z)), fwdz = Math.cos(Math.atan2(_stV.x, _stV.z));
+  for (let i = Math.floor((cx - R - gx0) / S); i <= Math.floor((cx + R - gx0) / S); i++) for (let j = Math.floor((cz - R - gz0) / S); j <= Math.floor((cz + R - gz0) / S); j++) {
+    if (i < 0 || j < 0 || i >= 12 || j >= 12) continue; const k = i * 99 + j; if (GT.tiles.has(k)) continue; const x = gx0 + (i + .5) * S, z = gz0 + (j + .5) * S, d = Math.hypot(x - cx, z - cz); if (d > R + S * .7) continue;
+    const dd = d - Math.max(0, ((x - cx) * fwdx + (z - cz) * fwdz) / Math.max(1, d)) * 150; if (dd < bd) { bd = dd; best = [i, j, k, x, z]; } }
+  if (!best) return; const [i, j, k, x, z] = best, x0 = gx0 + i * S, z0 = gz0 + j * S;
+  const tex = canvasTex(GT.P, GT.P, g => { const sc = GT.P / S, W = 3000 * sc; g.setTransform(1, 0, 0, 1, -(x0 - (RN.C.x - 1500)) * sc, -(z0 - (RN.C.z - 1500)) * sc); const i0 = Math.floor((x0 - (RN.C.x - 1500)) / 10) - 1, j0 = Math.floor((z0 - (RN.C.z - 1500)) / 10) - 1;
+    cgPaint(g, W, CG_GROUND, true, true, { i0, i1: i0 + S / 10 + 3, j0, j1: j0 + S / 10 + 3, x0, x1: x0 + S, z0, z1: z0 + S }); g.setTransform(1, 0, 0, 1, 0, 0);
+    for (let n = 0; n < 9000; n++) { const v = Math.random(); g.fillStyle = v < .5 ? 'rgba(0,0,0,.09)' : 'rgba(255,255,255,.06)'; g.fillRect(Math.random() * GT.P, Math.random() * GT.P, 1 + v * 2.5, 1 + v * 2.5); } });
+  tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping; tex.anisotropy = MAXANI;
+  const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: groundMat.roughness, metalness: groundMat.metalness, color: groundMat.color, polygonOffset: true, polygonOffsetFactor: -1 });
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(S, S).rotateX(-Math.PI / 2), mat); m.position.set(x0 + S / 2, .012, z0 + S / 2); m.receiveShadow = true; scene.add(m); GT.tiles.set(k, { x, z, m }); GT.made++;
+  for (const T of GT.tiles.values()) { T.m.material.roughness = groundMat.roughness; T.m.material.metalness = groundMat.metalness; T.m.material.color.copy(groundMat.color); }
+}
+const _stV = new THREE.Vector3();
 function streamStats() { let full = 0, vis = 0, lod = 0, lodVis = 0; for (const it of STREAM.items) { if (it.lod) { if (it.obj) lod++; if (it.obj && it.obj.visible) lodVis++; } else { if (it.obj) full++; if (it.obj && it.obj.visible) vis++; } } return { items: STREAM.items.length, loaded: full, visible: vis, lodLoaded: lod, lodVisible: lodVis, made: STREAM.made, freed: STREAM.freed }; }
 // mesh from plain arrays (kept in memory as typed arrays so a sector can be rebuilt after it was freed)
 function bufMesh(B, mat, shadow) { if (!B.tp) { B.tp = new Float32Array(B.p); B.tn = new Float32Array(B.n); B.tu = new Float32Array(B.u); B.ti = B.p.length / 3 > 65535 ? new Uint32Array(B.i) : new Uint16Array(B.i); B.p = B.n = B.u = B.i = null; }
@@ -5392,7 +5418,7 @@ function frame(now) {
   waterNormal.offset.x += dt * .006; waterNormal.offset.y += dt * .01;
   updateSpeedLines(dt);
   if ((frame.cc = (frame.cc || 0) + dt) > .4) { frame.cc = 0; chunkCull(); }
-  if (STREAM.on) streamTick(dt);
+  if (STREAM.on) { streamTick(dt); groundTileTick(dt); }
   if (TEXQ.list.length && state !== 'loading') texStreamTick(dt);
   cloudDome.position.copy(camera.position);
   render();
@@ -9098,7 +9124,7 @@ window.__sr.heli = () => ({ on: HELI.on, city: !!HELI.city, y: +HELI.y.toFixed(1
 window.__sr.toPad = k => { const P = BAY.pads[k || 0]; if (!FOOT.on) footExit(); FOOT.anim = null; FOOT.x = P.x + 1; FOOT.z = P.z; return true; };
 
 // test hooks for the road network city
-window.__sr.rn = () => ({ stream: streamStats(), tex: TEXQ.done.slice(), texLeft: TEXQ.list.length, ld: (window.__ldT || []).slice(), calls: renderer.info.render.calls, tris: renderer.info.render.triangles, trees: treeSpots.length, chunks: CHUNKS.length, chunksVis: CHUNKS.filter(c => c.visible).length, nodes: RN.nodes.length, edges: RN.edges.length, blds: RN.blds.length, stops: CITY.stops.length, parked: CITY.parked.length, lamps: CITY.lamps, heads: CITY.tlHeads.length, fuel: (RN.fuel || []).length, places: PLACES.list.length, props: PROP.marks.length, atms: ATM.list.length, shops: SHOPS.length, peds: LIFE.peds.length, traffic: CITY.traffic.length, genMs: RN.genMs });
+window.__sr.rn = () => ({ stream: streamStats(), gtiles: GT.tiles.size, gtMade: GT.made, gtFreed: GT.freed, tex: TEXQ.done.slice(), texLeft: TEXQ.list.length, ld: (window.__ldT || []).slice(), calls: renderer.info.render.calls, tris: renderer.info.render.triangles, trees: treeSpots.length, chunks: CHUNKS.length, chunksVis: CHUNKS.filter(c => c.visible).length, nodes: RN.nodes.length, edges: RN.edges.length, blds: RN.blds.length, stops: CITY.stops.length, parked: CITY.parked.length, lamps: CITY.lamps, heads: CITY.tlHeads.length, fuel: (RN.fuel || []).length, places: PLACES.list.length, props: PROP.marks.length, atms: ATM.list.length, shops: SHOPS.length, peds: LIFE.peds.length, traffic: CITY.traffic.length, genMs: RN.genMs });
 window.__sr.tpZone = (zone, k = 0) => { const L = RN.edges.filter(e => e.cls !== 'track' && e.len > 60 && RN.zoneAt(rnPoint(e, e.len / 2).x, rnPoint(e, e.len / 2).z) === zone); const e = L[k % L.length]; if (!e) return null; const P = lanePt(e, e.len / 2, 1, laneLat(e, 0)); if (FOOT.on) footExit && 0; placeCarAt(player, P.x, P.z, P.h); return [P.x, P.z, P.h, e.cls]; };
 window.__sr.camOv = (o) => { window.__camOv = o; };
 window.__sr.traffic = () => CITY.traffic.filter(c => !c.sleep).map(c => ({ x: +c.pos.x.toFixed(1), z: +c.pos.z.toFixed(1), v: +c.vF.toFixed(1), e: c.nav && c.nav.e, stuck: c.nav ? +c.nav.stuck.toFixed(1) : -1, wreck: c.wreck || 0 }));
