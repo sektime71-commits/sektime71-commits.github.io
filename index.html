@@ -2021,15 +2021,23 @@ function placeTypes() {
         ['Мойка', 80, () => { dmgState(P()).dirt = 0; applyWearLook(P()); }, 'смоет грязь'],
         ['Залить нитро', 350, () => { P().nitro = 1; }, 'нитро 100%'],
         ['Перебить номера', () => 400 + stars() * 250, () => { clearStars('🔧 Новые номера — полиция тебя потеряла'); }, 'сброс розыска', () => stars() ? '' : '🔧 «Тебя и так никто не ищет»']] },
+    gym: { id: 'gym', name: 'Спортзал', icon: '🏋', col: '#7c2d12', acc: '#fdba74', wall: 0x3f3f46, floor: ['#3f3f46', '#27272a'], kind: 'gym', special: gymRoom,
+      items: [['Тренировка: бег', 120, () => { CS.fit = Math.min(100, (CS.fit || 0) + 6); VIT.food = Math.max(0, VIT.food - .15); csSave(); flash('🏃 Выносливость ' + Math.round(CS.fit) + '/100 — дольше бегаешь', 2); }, 'дольше бегаешь без усталости', () => (CS.fit || 0) >= 100 ? '🏋 «Ты и так в лучшей форме»' : VIT.food < .2 ? '🏋 «Сначала поешь»' : ''],
+        ['Силовая', 150, () => { CS.str = Math.min(100, (CS.str || 0) + 6); VIT.food = Math.max(0, VIT.food - .2); csSave(); flash('💪 Сила ' + Math.round(CS.str) + '/100 — меньше урона при падениях и ДТП', 2); }, 'меньше урона', () => (CS.str || 0) >= 100 ? '🏋 «Сильнее уже некуда»' : VIT.food < .2 ? '🏋 «Сначала поешь»' : ''],
+        ['Протеиновый коктейль', 90, () => { rpEat(.5, 15); csSave(); }, 'сытость +50%']] },
+    bar: { id: 'bar', name: 'Бар «Неон»', icon: '🎶', col: '#6d28d9', acc: '#f0abfc', wall: 0x1e1b2e, floor: ['#2e1065', '#1e1b4b'], kind: 'bar', special: barRoom,
+      items: [['Лимонад', 70, () => { rpEat(.15, 5); csSave(); }, 'немного сытости'],
+        ['Угостить весь бар', 600, () => { REP.add(5, 'Угостил весь бар'); }, '+5 к репутации'],
+        ['Поболтать с барменом', 0, () => { const tips = ['«Говорят, на пляже можно купаться — только у набережной стенка»', '«В порту ночью меньше полиции»', '«Таксисты в центре зарабатывают больше всех»', '«В спортзале на юге тренируются гонщики — выносливость решает»', '«Если машину унесло в воду — эвакуатор вытащит, но за деньги»']; flash('🍸 ' + tips[Math.floor(Math.random() * tips.length)], 3.2); }, 'слухи города']] },
   };
 }
 function vehPlacesSetup() {
   for (const m of PLACES.list) scene.remove(m.g); PLACES.list = [];
   if (!CITY || !CITY.on || settings.mode !== 'free') return;
-  const C = CITY.G, TY = placeTypes(), want = [['police', 'cbd'], ['police', 'old'], ['service', 'ind'], ['service', 'res'], ['service', 'bay'], ['hospital', 'res'], ['hospital', 'cbd']];
+  const C = CITY.G, TY = placeTypes(), want = [['police', 'cbd'], ['police', 'old'], ['service', 'ind'], ['service', 'res'], ['service', 'bay'], ['hospital', 'res'], ['hospital', 'cbd'], ['gym', 'south'], ['gym', 'cbd'], ['bar', 'old'], ['bar', 'bay'], ['bar', 'port']];
   for (const [ty, dist] of want) {
     const q = bldFront(dist, (x, z) => MIS.marks.concat(PROP.marks, PLACES.list).every(m => Math.hypot(m.x - x, m.z - z) > 70));
-    if (!q) continue; const T = TY[ty], g = makeBeacon(ty === 'police' ? 0x3b82f6 : 0xf97316, T.icon, 12); g.position.set(q.x, 0, q.z);
+    if (!q) continue; const T = TY[ty], g = makeBeacon(ty === 'police' ? 0x3b82f6 : ty === 'bar' ? 0xc026d3 : ty === 'gym' ? 0xea580c : 0xf97316, T.icon, 12); g.position.set(q.x, 0, q.z);
     PLACES.list.push({ T, x: q.x, z: q.z, g, h: q.h });
   }
 }
@@ -2037,6 +2045,22 @@ function vehPlaceAction() {
   if (!FOOT.on || FOOT.inside) return null;
   for (const m of PLACES.list) if (Math.hypot(FOOT.x - m.x, FOOT.z - m.z) < 6) return [m.T.icon + ' ВОЙТИ: ' + m.T.name.toUpperCase(), () => { const T = placeTypes()[m.T.id]; shopEnter({ type: T, dx: m.x, dz: m.z, nx: 1, nz: 0, h: Math.PI / 2 }); }];
   return null;
+}
+function gymRoom(S, std, box) {
+  const iron = std(0x1f2937, .35, .8), pad = std(0x991b1b, .7), mat = std(0x111827, .9);
+  if (INT.cashier) INT.cashier.g.position.x = -4.2;
+  for (const x of [-3.4, -1.2]) { box(1.6, .1, 2.2, mat, x, .05, 2.2); box(.8, .5, 1.8, iron, x, 1.0, 2.2, true); box(1.9, .08, .5, iron, x, 1.15, 2.2); } // treadmills
+  for (const x of [2.2, 4.2]) { box(.5, .45, 1.6, pad, x, .3, 1.6, true); box(.06, 1.6, .06, iron, x - .7, .8, 1.0); box(.06, 1.6, .06, iron, x + .7, .8, 1.0); box(1.6, .05, .05, iron, x, 1.55, 1.0); for (const s of [-1, 1]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(.28, .28, .08, 16).rotateZ(Math.PI / 2), iron); w.position.set(x + s * .85, 1.55, 1.0); S.add(w); } } // benches
+  const mir = new THREE.Mesh(new THREE.PlaneGeometry(6, 2), new THREE.MeshStandardMaterial({ color: 0xb8c4d0, metalness: .9, roughness: .08 })); mir.position.set(INT.W / 2 - .03, 1.5, .5); mir.rotation.y = -Math.PI / 2; S.add(mir);
+}
+function barRoom(S, std, box) {
+  const wood = std(0x4a2c1a, .5), neon = new THREE.MeshBasicMaterial({ color: 0xf0abfc, toneMapped: false }), seat = std(0x7c3aed, .5);
+  if (INT.cashier) INT.cashier.g.position.set(0, 0, -3.3);
+  box(6, 1.1, .7, wood, 0, .55, -2.6, true); box(6.2, .06, .9, std(0x111111, .2, .4), 0, 1.13, -2.6);
+  box(6, .05, .05, neon, 0, 2.9, -3.9); box(.05, 2, .05, neon, -3, 1.9, -3.9); box(.05, 2, .05, neon, 3, 1.9, -3.9);
+  for (let k = 0; k < 5; k++) { const x = -2.4 + k * 1.2, st = new THREE.Mesh(new THREE.CylinderGeometry(.22, .22, .08, 14), seat); st.position.set(x, .78, -1.8); S.add(st); box(.06, .75, .06, std(0x9ca3af, .3, .8), x, .38, -1.8); }
+  for (const [x, z] of [[-4, 1.8], [4, 1.8]]) { box(1.8, .06, 1.2, wood, x, .75, z, true); box(.1, .72, .1, wood, x, .36, z); }
+  const ball = new THREE.Mesh(new THREE.SphereGeometry(.35, 12, 8), new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 1, roughness: .15 })); ball.position.set(0, 3.2, 1); S.add(ball);
 }
 function policeRoom(S, std, box) {
   const W = INT.W, D = INT.D, navy = std(0x1e3a8a, .6), desk = std(0x6b7280, .45, .2), scr = new THREE.MeshBasicMaterial({ color: 0x60a5fa, toneMapped: false });
@@ -2130,13 +2154,17 @@ function shoreSetup() {
   if (BAY.built) return; BAY.built = true;
   const water = new THREE.Mesh(new THREE.RingGeometry(r - .3, G.R + 2600, 220, 1).rotateX(-Math.PI / 2), waterMat); water.position.set(G.CX, .05, G.CZ); water.receiveShadow = true; scene.add(water);
   const stone = new THREE.MeshStandardMaterial({ map: stoneTex, roughness: .9, side: THREE.DoubleSide });
-  const wall = new THREE.Mesh(new THREE.CylinderGeometry(r, r, .95, 320, 1, true), stone); wall.position.set(G.CX, .47, G.CZ); scene.add(wall);
-  const cap = new THREE.Mesh(new THREE.RingGeometry(r - .35, r + .05, 320).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x8a847a, roughness: .8 })); cap.position.set(G.CX, .96, G.CZ); scene.add(cap);
+  // the quay wall runs all round the city except the beach, where the sand goes straight into the water
+  const [b0, b1] = RN && RN.beach ? RN.beach : [0, 0], span = b1 - b0, arc = Math.PI * 2 - span;
+  const wall = new THREE.Mesh(new THREE.CylinderGeometry(r, r, .95, 320, 1, true, b1, arc), stone); wall.position.set(G.CX, .47, G.CZ); scene.add(wall);
+  const cap = new THREE.Mesh(new THREE.RingGeometry(r - .35, r + .05, 320, 1, b1 - Math.PI / 2, arc).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x8a847a, roughness: .8 })); cap.position.set(G.CX, .96, G.CZ); scene.add(cap);
   const railM = new THREE.MeshStandardMaterial({ color: 0x2b2f36, metalness: .7, roughness: .4 });
-  const rail = new THREE.Mesh(new THREE.TorusGeometry(r - .15, .045, 5, 720).rotateX(Math.PI / 2), railM); rail.position.set(G.CX, 1.85, G.CZ); scene.add(rail);
-  const nP = Math.round(Math.PI * 2 * r / 3.2), posts = new THREE.InstancedMesh(new THREE.CylinderGeometry(.04, .04, .9, 5), railM, nP), d = new THREE.Object3D();
-  for (let k = 0; k < nP; k++) { const a = k / nP * Math.PI * 2; d.position.set(G.CX + Math.sin(a) * (r - .15), 1.4, G.CZ + Math.cos(a) * (r - .15)); d.updateMatrix(); posts.setMatrixAt(k, d.matrix); }
-  posts.computeBoundingSphere(); scene.add(posts);
+  const rail = new THREE.Mesh(new THREE.TorusGeometry(r - .15, .045, 5, 720, arc).rotateX(Math.PI / 2), railM); rail.position.set(G.CX, 1.85, G.CZ); rail.rotation.y = b0 + Math.PI * 2 - Math.PI / 2; scene.add(rail);
+  const nP = Math.round(Math.PI * 2 * r / 3.2), posts = new THREE.InstancedMesh(new THREE.CylinderGeometry(.04, .04, .9, 5), railM, nP), d = new THREE.Object3D(); let nk = 0;
+  for (let k = 0; k < nP; k++) { const a = k / nP * Math.PI * 2; if (span > 0 && a > b0 && a < b1) continue; d.position.set(G.CX + Math.sin(a) * (r - .15), 1.4, G.CZ + Math.cos(a) * (r - .15)); d.updateMatrix(); posts.setMatrixAt(nk++, d.matrix); }
+  posts.count = nk; posts.computeBoundingSphere(); scene.add(posts);
+  // sandy slope under the water at the beach so the shore does not end in a cliff
+  if (span > 0) { const sand = new THREE.Mesh(new THREE.RingGeometry(r - 2, r + 26, 90, 1, b0 - Math.PI / 2 + 0, span).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xcdb680, roughness: 1 })); sand.position.set(G.CX, .02, G.CZ); sand.receiveShadow = true; scene.add(sand); }
   // piers: wooden decks out into the water, one per side of the city
   const wood = new THREE.MeshStandardMaterial({ color: 0x8b6b4a, roughness: .9 }), pile = new THREE.MeshStandardMaterial({ color: 0x3f3a33, roughness: 1 });
   for (const a of [.4, 1.65, 2.9, 4.15, 5.4]) {
@@ -2170,7 +2198,10 @@ function nearPierEnd(x, z, rr) { let b = null, bd = rr; for (const P of BAY.pier
 function shoreTick(dt) {
   for (const S of BAY.sails) { S.a += S.w * dt; const G = CITY.G; S.g.position.set(G.CX + Math.sin(S.a) * S.rad, Math.sin(timeAcc + S.a * 9) * .1, G.CZ + Math.cos(S.a) * S.rad); S.g.rotation.y = S.a + (S.w > 0 ? Math.PI / 2 : -Math.PI / 2); S.g.rotation.z = Math.sin(timeAcc * .8 + S.a) * .05; }
   // land vehicles never leave the quay; the player on foot only onto piers
-  if (FOOT.on && !FOOT.inside && SHORE && !FOOT.anim) { const dx = FOOT.x - SHORE.x, dz = FOOT.z - SHORE.z, d = Math.hypot(dx, dz); if (d > SHORE.r - .6 && !onPier(FOOT.x, FOOT.z)) { FOOT.x = SHORE.x + dx / d * (SHORE.r - .6); FOOT.z = SHORE.z + dz / d * (SHORE.r - .6); } }
+  if (FOOT.on && !FOOT.inside && SHORE && !FOOT.anim) { const dx = FOOT.x - SHORE.x, dz = FOOT.z - SHORE.z, d = Math.hypot(dx, dz), a = cgAng(Math.atan2(dx, dz)), beach = RN && RN.beach && a > RN.beach[0] && a < RN.beach[1];
+    const lim = beach || FOOT.swim ? SHORE.r + 150 : SHORE.r - .6; // from the beach (or after falling in) you can swim out; elsewhere the quay stops you
+    if (d > lim && !onPier(FOOT.x, FOOT.z)) { FOOT.x = SHORE.x + dx / d * lim; FOOT.z = SHORE.z + dz / d * lim; }
+    if (FOOT.swim && d < SHORE.r - 1 && !beach) FOOT.swim = false; }
 }
 function boatRentAction() {
   if (!FOOT.on || FOOT.inside) return null; const P = onPier(FOOT.x, FOOT.z); if (!P || Math.hypot(FOOT.x - P.end.x, FOOT.z - P.end.z) > 7) return null;
@@ -3372,11 +3403,18 @@ let leafM;
   if (OFFROAD) for (const [x, z] of treeSpots) obstAdd('circ', [x, z, .45]);
   const col = new THREE.Color(), trunkM = new THREE.MeshStandardMaterial({ color: 0x5a4030, roughness: 1 });
   // the open city has thousands of trees: one instanced pair per 400 m cell, so far cells are culled with the buildings
-  const cells = new Map(); treeSpots.forEach((t, k) => { const key = TRK.open ? Math.floor(t[0] / 400) * 999 + Math.floor(t[1] / 400) : 0; if (!cells.has(key)) cells.set(key, []); cells.get(key).push(k); });
+  const cells = new Map(); treeSpots.forEach((t, k) => { const key = TRK.open ? Math.floor(t[0] / 200) * 999 + Math.floor(t[1] / 200) : 0; if (!cells.has(key)) cells.set(key, []); cells.get(key).push(k); });
+  const treeM = []; // per tree matrix + colour, shared by the detailed cells and the far LOD cells
   for (const list of cells.values()) {
     const n = list.length, it = new THREE.InstancedMesh(trunkG, trunkM, n), il = new THREE.InstancedMesh(leafG, leafM, n);
-    list.forEach((k, j) => { const [x, z] = treeSpots[k], sc = .8 + rnd() * .6; dummy.position.set(x, treeY[k] || 0, z); dummy.rotation.set(0, rnd() * 6.28, 0); const sc2 = MTN ? sc * 1.5 : sc; dummy.scale.set(sc2, sc2 * (.9 + rnd() * .4), sc2); dummy.updateMatrix(); it.setMatrixAt(j, dummy.matrix); il.setMatrixAt(j, dummy.matrix); il.setColorAt(j, MTN ? col.setHSL(.36 + rnd() * .06, .35, .13 + rnd() * .07) : col.setHSL(.22 + rnd() * .08, .45, .25 + rnd() * .12)); });
-    for (const m of [it, il]) { m.castShadow = true; m.receiveShadow = true; scene.add(m); if (TRK.open) { m.computeBoundingSphere(); m.userData.cull = LOWQ ? 260 : 380; CHUNKS.push(m); } }
+    list.forEach((k, j) => { const [x, z] = treeSpots[k], sc = .8 + rnd() * .6; dummy.position.set(x, treeY[k] || 0, z); dummy.rotation.set(0, rnd() * 6.28, 0); const sc2 = MTN ? sc * 1.5 : sc; dummy.scale.set(sc2, sc2 * (.9 + rnd() * .4), sc2); dummy.updateMatrix(); it.setMatrixAt(j, dummy.matrix); il.setMatrixAt(j, dummy.matrix); il.setColorAt(j, MTN ? col.setHSL(.36 + rnd() * .06, .35, .13 + rnd() * .07) : col.setHSL(.22 + rnd() * .08, .45, .25 + rnd() * .12)); treeM[k] = [dummy.matrix.clone(), col.clone()]; });
+    for (const m of [it, il]) { m.castShadow = true; m.receiveShadow = true; scene.add(m); if (TRK.open) { m.computeBoundingSphere(); m.userData.cull = LOWQ ? 180 : 250; CHUNKS.push(m); } }
+  }
+  if (TRK.open) { // far trees: a single low-poly crown per tree in 600 m blocks (like GTA's LOD models), always cheap to draw
+    const lodG = mergeGeometries([new THREE.CylinderGeometry(.12, .17, 3, 4).translate(0, 1.5, 0).toNonIndexed(), new THREE.IcosahedronGeometry(1.95, 0).translate(0, 4.4, 0)]), lodM = new THREE.MeshLambertMaterial({ color: 0xffffff }), big = new Map();
+    treeSpots.forEach((t, k) => { const key = Math.floor(t[0] / 600) * 999 + Math.floor(t[1] / 600); if (!big.has(key)) big.set(key, []); big.get(key).push(k); });
+    const sm = new THREE.Matrix4();
+    for (const list of big.values()) { const im = new THREE.InstancedMesh(lodG, lodM, list.length); list.forEach((k, j) => { im.setMatrixAt(j, treeM[k][0].clone().multiply(sm)); im.setColorAt(j, treeM[k][1].clone().multiplyScalar(.85)); }); im.computeBoundingSphere(); im.userData.treeLod = 1; scene.add(im); CHUNKS.push(im); }
   }
 }
 const lampHeadMat = glowMat(0xffe2b0, .5, 1.8, 2.6);
@@ -7168,14 +7206,15 @@ function footTick(dt) {
       FOOT.h -= steerIn * (2.6 - Math.min(1, Math.abs(FOOT.v) / 6) * .9) * dt;
       const run = keys.nitro && FOOT.stam > .03 && fwd > 0;
       if (run) FOOT.crouch = false;
-      const tv = (fwd > 0 ? (run ? 6.4 : joyMag ? (joyMag > .92 ? 3.4 : 1.1 + joyMag * 1.2) : 2.1) : fwd < 0 ? -1.4 : 0) * (FOOT.crouch ? .45 : 1);
+      const wet = RN && !FOOT.inside && cityWaterAt(FOOT.x, FOOT.z); if (wet && !FOOT.swimMsg) { FOOT.swimMsg = 1; flash('🏊 Плывёшь. Бег = быстрее, но устаёшь', 1.8); } if (!wet) FOOT.swimMsg = 0;
+      const tv = (fwd > 0 ? (run ? 6.4 : joyMag ? (joyMag > .92 ? 3.4 : 1.1 + joyMag * 1.2) : 2.1) : fwd < 0 ? -1.4 : 0) * (FOOT.crouch ? .45 : 1) * (wet ? .45 : 1);
       FOOT.v += (tv - FOOT.v) * (1 - Math.exp(-dt * (grounded ? 9 : 1.5)));
-      FOOT.stam = clamp(FOOT.stam + (run ? -dt / 9 : dt / 6), 0, 1);
+      FOOT.stam = clamp(FOOT.stam + (run ? -dt / (9 * (1 + (CS.fit || 0) / 60)) : dt / 6), 0, 1);
       if (keys.hand && grounded && !FOOT.jumpLock) { FOOT.vy = 4.8; FOOT.jumpLock = true; if (audio) beep(260, .04, .06); }
       if (!keys.hand) FOOT.jumpLock = false;
     }
     if (!FOOT.anim) { FOOT.x += Math.sin(FOOT.h) * FOOT.v * dt; FOOT.z += Math.cos(FOOT.h) * FOOT.v * dt; footCollide(.32); }
-    FOOT.gy = FOOT.inside || !MTN ? (SHORE && !FOOT.inside && onPier(FOOT.x, FOOT.z) ? 1.0 : !FOOT.inside && RN ? (cityWaterAt(FOOT.x, FOOT.z) === 'lake' ? -1.15 : pavementY(FOOT.x, FOOT.z)) : 0) : Math.max(0, terrainH(FOOT.x, FOOT.z));
+    FOOT.gy = FOOT.inside || !MTN ? (SHORE && !FOOT.inside && onPier(FOOT.x, FOOT.z) ? 1.0 : !FOOT.inside && RN ? (cityWaterAt(FOOT.x, FOOT.z) ? -1.15 : pavementY(FOOT.x, FOOT.z)) : 0) : Math.max(0, terrainH(FOOT.x, FOOT.z));
     if (!FOOT.anim) { FOOT.vy -= 13 * dt; FOOT.y += FOOT.vy * dt; if (FOOT.y < FOOT.gy) { FOOT.y = FOOT.gy; FOOT.vy = 0; } }
     // traffic and rivals can knock you down
     if (!FOOT.inside && FOOT.down <= 0 && !FOOT.anim) for (const c of cars.concat(npcs)) {
@@ -7222,10 +7261,10 @@ function footCam(dt) {
   const jRate = JOY.on ? (Math.abs(Math.atan2(JOY.x, JOY.y)) < .7 ? 1.6 : 0) : (Math.abs(FOOT.v) > .3 ? 3.5 : 1.2);
   FOOT.camYaw += wrapA(FOOT.h - FOOT.camYaw) * (1 - Math.exp(-dt * jRate));
   const yaw = FOOT.camYaw + orbitYaw, pit = clamp(orbitPitch * .35, -.4, 1.2);
-  let px = FOOT.x - Math.sin(yaw) * dist * Math.cos(pit * .5), pz = FOOT.z - Math.cos(yaw) * dist * Math.cos(pit * .5), py = FOOT.y + hgt + pit * 2.2;
+  let px = FOOT.x - Math.sin(yaw) * dist * Math.cos(pit * .5), pz = FOOT.z - Math.cos(yaw) * dist * Math.cos(pit * .5), py = Math.max(FOOT.y, -.2) + hgt + pit * 2.2 + (FOOT.y < -.5 ? .8 : 0);
   if (inside) { px = clamp(px, -INT.W / 2 + .3, INT.W / 2 - .3); pz = clamp(pz, -INT.D / 2 + .3, INT.D / 2 - .3); py = Math.min(py, 3.7); }
   FOOT.cam.lerp(tmpV.set(px, py, pz), 1 - Math.exp(-dt * 9));
-  camera.position.copy(FOOT.cam); camera.up.set(0, 1, 0); camera.lookAt(FOOT.x, FOOT.y + 1.35, FOOT.z);
+  camera.position.copy(FOOT.cam); camera.up.set(0, 1, 0); camera.lookAt(FOOT.x, Math.max(FOOT.y, -.5) + 1.35, FOOT.z);
   if (camera.fov !== 62 || camera.near !== .1) { camera.fov = 62; camera.near = .1; camera.updateProjectionMatrix(); }
   player.cockpit.g.visible = false; player.cockpit.lamp.intensity = 0; player.root.visible = true;
 }
@@ -7659,7 +7698,7 @@ function cityWaterTick(dt) {
   const p = player;
   if (!FOOT.on && !HELI.on && p.vehKind !== 'boat') {
     if (!(p.sinkT > 0) && cityWaterAt(p.pos.x, p.pos.z)) { p.sinkT = 3.2; p.sinkY = 0; feed('💦 Машина ушла под воду', 'red'); vib([60, 40, 120]); if (audio) thump(9); for (let k = 0; k < 26; k++) puff(p.pos.x + (Math.random() - .5) * 3, .3, p.pos.z + (Math.random() - .5) * 3, (Math.random() - .5) * 5, (Math.random() - .5) * 5, 1.5 + Math.random(), 0xdbeafe, .55, 1.3); }
-    if (p.sinkT > 0) { p.sinkT -= dt; p.sinkY = Math.min(2.4, p.sinkY + dt * 1.1); p.vel.x *= Math.pow(.25, dt); p.vel.z *= Math.pow(.25, dt); p.inp.thr = 0; p.inp.nitro = 0; p.inp.brk = 1;
+    if (p.sinkT > 0) { if (p.sinkT > 2.4 && FOOT) FOOT.swim = true; p.sinkT -= dt; p.sinkY = Math.min(2.4, p.sinkY + dt * 1.1); p.vel.x *= Math.pow(.25, dt); p.vel.z *= Math.pow(.25, dt); p.inp.thr = 0; p.inp.nitro = 0; p.inp.brk = 1;
       if (Math.random() < dt * 8) puff(p.pos.x + (Math.random() - .5) * 2, .2, p.pos.z + (Math.random() - .5) * 2, 0, 0, .8, 0xe0f2fe, .4, .8);
       if (p.sinkT <= 0) { const fee = SAVE.unlimited ? 0 : 200; if (fee) { SAVE.coins = Math.max(0, SAVE.coins - fee); saveSave(); try { updateCoins(); } catch (_) { } } cityReset(); flash('🛟 Эвакуатор вытащил машину на дорогу' + (fee ? ' · −' + fee + ' 💰' : ''), 2.2); if (MIS.on && (MIS.type === 'bus' || MIS.type === 'cargo' || MIS.type === 'theft')) missionFail('Машина утонула'); } }
   }
@@ -8921,6 +8960,7 @@ var VIT = (CS.rp = Object.assign({ hp: 100, food: 1, med: 0 }, CS.rp || {}));
 var VITS = { witness: null, wasted: 0, hurtT: 0 };
 function rpDamage(n, why) {
   if (!CITY || !CITY.on || settings.mode !== 'free' || VITS.wasted || n <= 0) return;
+  n *= 1 - Math.min(.35, (CS.str || 0) / 100 * .35); // strength from the gym softens hits
   VIT.hp = Math.max(0, VIT.hp - n); VITS.hurtT = .6; vib(40);
   if (n >= 8) feed('🩸 ' + why + ' · здоровье ' + Math.round(VIT.hp) + '%', 'red');
   if (VIT.hp <= 0) rpWasted(why);
