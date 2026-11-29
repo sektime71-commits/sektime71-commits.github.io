@@ -2274,14 +2274,15 @@ function shoreTick(dt) {
     if (FOOT.swim && d < SHORE.r - 1 && !beach) FOOT.swim = false; }
 }
 function boatRentAction() {
-  if (!FOOT.on || FOOT.inside) return null; const P = onPier(FOOT.x, FOOT.z); if (!P || !P.end || Math.hypot(FOOT.x - P.end.x, FOOT.z - P.end.z) > 7) return null;
+  if (!FOOT.on || FOOT.inside) return null; if ((BAY.pads || []).some(q => Math.hypot(FOOT.x - q.x, FOOT.z - q.z) < 8)) return null; // on a helipad the helicopter is offered instead
+  const P = onPier(FOOT.x, FOOT.z); if (!P || !P.end || Math.hypot(FOOT.x - P.end.x, FOOT.z - P.end.z) > 7) return null;
   return ['⛵ ВЗЯТЬ КАТЕР · 150 💰', () => { if (!pay(150, 'Прокат катера')) return; vehGive('boat', P.side.x, P.side.z, P.a, [0xf8fafc, 0xfde047, 0xef4444][Math.floor(Math.random() * 3)]); flash('⛵ Катер твой. Причаливай к любому пирсу, чтобы выйти', 2.4); }];
 }
 
 /* ---- a helicopter for hire: take off from a pad on the bay, fly over the city, land on a pad to get out ---- */
 function heliRentAction() {
   if (!FOOT.on || FOOT.inside || HELI.on || !BAY.pads) return null;
-  const H = BAY.pads.find(q => Math.hypot(FOOT.x - q.x, FOOT.z - q.z) < 6); if (!H) return null;
+  const H = BAY.pads.find(q => Math.hypot(FOOT.x - q.x, FOOT.z - q.z) < 8); if (!H) return null; // pad disc is 7 m: stand anywhere on it
   return ['🚁 ВЗЯТЬ ВЕРТОЛЁТ · 1200 💰', () => { if (!pay(1200, 'Прокат вертолёта')) return; cityHeliStart(H); }];
 }
 function cityHeliStart(P) {
@@ -9696,7 +9697,17 @@ moneyRowSync(); $('btnPrefs') && $('btnPrefs').addEventListener('click', moneyRo
 /* ---- taxi: a cab drives to you through the city, you get in, it drives you to your marker ---- */
 var TAXI = { st: null };
 function routeMake(x0, z0, x1, z1) { let R = cityRoute(x0, z0, x1, z1) || []; if (R.length < 2) R = [[x0, z0], [x1, z1]]; const cum = [0]; for (let i = 1; i < R.length; i++) cum.push(cum[i - 1] + Math.hypot(R[i][0] - R[i - 1][0], R[i][1] - R[i - 1][1])); return { R, cum, L: cum[cum.length - 1] }; }
-function taxiPlace(c, P, dt, snap) { const lane = 2.2; c.pos.x = P.x - Math.cos(P.h) * lane; c.pos.z = P.z + Math.sin(P.h) * lane; c.h = snap ? P.h : c.h + wrapA(P.h - c.h) * Math.min(1, dt * 5); c.vel.x = c.vel.z = 0; updateCarVisual(c, dt); }
+/* the cab is steered like a real car: pure pursuit on the route, speed drops in corners, yaw rate limited */
+function taxiDrive(T, r, dt, vmax) { const D = T.dr;
+  let best = D.s, bd = 1e9; for (let q = D.s; q <= Math.min(r.L, D.s + 30); q += 1.5) { const P = routeAt(r.R, r.cum, q), d = Math.hypot(P.x - D.x, P.z - D.z); if (d < bd) { bd = d; best = q; } } D.s = Math.max(D.s, best);
+  const rem = r.L - D.s, la = 5 + D.sp * .6, P = routeAt(r.R, r.cum, Math.min(r.L, D.s + la)), tx = P.x - Math.cos(P.h) * 2.2, tz = P.z + Math.sin(P.h) * 2.2;
+  const err = wrapA(Math.atan2(tx - D.x, tz - D.z) - D.h), Q = routeAt(r.R, r.cum, Math.min(r.L, D.s + 14 + D.sp)), bend = Math.abs(wrapA(Q.h - routeAt(r.R, r.cum, D.s).h));
+  let vt = vmax * (1 - Math.min(.7, Math.abs(err) * .9 + bend * .55)); vt = Math.max(3.2, Math.min(vt, rem < 45 ? Math.max(2.5, rem * .38) : 99));
+  D.sp += clamp(vt - D.sp, -16 * dt, 5.5 * dt); if (D.sp < 0) D.sp = 0;
+  const yawMax = Math.min(1.7, D.sp / 4 + .15), yaw = clamp(err * 3, -1, 1) * yawMax; D.h += yaw * dt; D.x += Math.sin(D.h) * D.sp * dt; D.z += Math.cos(D.h) * D.sp * dt; D.yaw = lerp(D.yaw || 0, yaw, Math.min(1, dt * 6));
+  const c = T.car; c.pos.x = D.x; c.pos.z = D.z; c.h = D.h; c.vF = D.sp; c.steer = clamp(D.yaw * .6, -1, 1); c.ay = clamp(D.yaw * D.sp * 1.2, -12, 12); c.acc = clamp((vt - D.sp) * 2, -10, 10); c.vel.x = c.vel.z = 0; updateCarVisual(c, dt);
+  return rem; }
+function taxiInit(T, r) { const P = routeAt(r.R, r.cum, 0), c = T.car; T.dr = { x: P.x - Math.cos(P.h) * 2.2, z: P.z + Math.sin(P.h) * 2.2, h: P.h, sp: 0, s: 0, yaw: 0 }; c.pos.x = T.dr.x; c.pos.z = T.dr.z; c.h = P.h; }
 function taxiCancel(msg) { const T = TAXI; if (T.car) { scene.remove(T.car.root); T.car.dispose(); } TAXI = { st: null }; misHUD(null); if (msg) flash(msg, 1.6); }
 function taxiTo(x, z) {
   if (TAXI.st) { flash('🚕 Такси уже вызвано', 1.4); return; }
@@ -9706,32 +9717,37 @@ function taxiTo(x, z) {
   const price = Math.round((60 + d * .35) / 5) * 5; if (cash() + CS.bank < price && !SAVE.unlimited) { flash('🚕 Поездка стоит ' + price + ' 💰 — не хватает денег', 2); return; }
   const me = rnNearest(FOOT.x, FOOT.z, 200), st = streetPoint(FOOT.x, FOOT.z, 220, 380) || streetPoint(FOOT.x, FOOT.z, 120, 600); if (!me || !st) { flash('🚕 Рядом нет дороги для такси', 1.6); return; }
   const md = CARS_ONLY.find(m => m.style === 'sedan') || CARS_ONLY[0], car = new Car({ model: md.id, tune: Object.assign(defTune(md), { color: 0xfacc15, pattern: 'none', wing: 0, glow: 0 }), plate: 'ТАКСИ' }, 'Такси', false); scene.add(car.root); car.hold = true;
-  const r = routeMake(st.x, st.z, me.x, me.z), v = clamp(r.L / 26, 8, 17);
-  TAXI = { st: 'come', car, r, s: 0, v, price, dest: { x, z }, pick: { x: me.x, z: me.z }, t: 0 }; taxiPlace(car, routeAt(r.R, r.cum, 0), 0, true);
+  const r = routeMake(st.x, st.z, me.x, me.z), v = clamp(r.L / 20, 10, 19);
+  TAXI = { st: 'come', car, r, s: 0, v, price, dest: { x, z }, pick: { x: me.x, z: me.z }, t: 0 }; taxiInit(TAXI, r); updateCarVisual(car, 0);
   bmClose(); flash('🚕 Такси вызвано. Жди у дороги — машина уже едет', 2.2); if (audio) beep(880, .08, .1);
 }
 function taxiTick(dt) {
   const T = TAXI; if (!T.st || !T.car) return; const c = T.car; T.t += dt; const on = Math.floor(timeAcc * 2) % 2;
-  if (T.st === 'come') { T.s = Math.min(T.r.L, T.s + T.v * Math.min(1, .3 + T.s / 30) * dt); taxiPlace(c, routeAt(T.r.R, T.r.cum, T.s), dt);
+  if (T.st === 'come') { const rem = taxiDrive(T, T.r, dt, T.v); T.s = T.r.L - rem;
     const left = Math.max(0, (T.r.L - T.s) / T.v); misHUD('🚕 ТАКСИ ЕДЕТ К ТЕБЕ', 'Жди у дороги · ' + Math.round(T.r.L - T.s) + ' м', left, null, [['✕ ОТМЕНИТЬ', 'txNo', () => taxiCancel('🚕 Вызов отменён')]]);
-    if (T.s >= T.r.L) { T.st = 'wait'; T.t = 0; if (audio) { beep(520, .12, .1); setTimeout(() => beep(520, .12, .1), 180); } } }
+    if (rem < 3.5 && T.dr.sp < 3.6) { T.dr.sp = 0; T.st = 'wait'; T.t = 0; if (audio) { beep(520, .12, .1); setTimeout(() => beep(520, .12, .1), 180); } } }
   else if (T.st === 'wait') { const d = Math.hypot(FOOT.x - c.pos.x, FOOT.z - c.pos.z);
     misHUD('🚕 ТАКСИ ПРИЕХАЛО', FOOT.on ? (d < 7 ? 'Садимся…' : 'Подойди к жёлтой машине · ' + Math.round(d) + ' м') : 'Выйди из машины и подойди к такси', Math.max(0, 60 - T.t), null, [['✕ ОТМЕНИТЬ', 'txNo', () => taxiCancel('🚕 Вызов отменён')]]);
     if (FOOT.on && !FOOT.inside && !FOOT.anim && d < 7) taxiRide(); else if (T.t > 60) taxiCancel('🚕 Таксист не дождался и уехал'); }
 }
 function taxiRide() {
   const T = TAXI, c = T.car, H = FOOT.H; if (!pay(T.price, 'Такси')) { taxiCancel(); return; }
-  const q = rnNearest(T.dest.x, T.dest.z, 300), r = routeMake(c.pos.x, c.pos.z, q ? q.x : T.dest.x, q ? q.z : T.dest.z); let tx = T.dest.x, tz = T.dest.z; if (q) { const P = rnPoint(q.e, q.s), off = q.e.w / 2 + 1.6; tx = q.x - P.tz * off; tz = q.z + P.tx * off; }
-  T.st = 'ride'; T.s = 0; T.sp = 0; T.r = r; T.skip = 0; misHUD(null); H.g.visible = false; FOOT.anim = { type: 'cut' }; cine(true); CUT.cam = null; let end = 0, et = 0;
-  CUT.fn = dt => { if (!end) { T.sp = Math.min(T.skip ? 90 : 16, T.sp + dt * (T.skip ? 60 : 4)); const rem = r.L - T.s; if (rem < 40 && !T.skip) T.sp = Math.max(4, Math.min(T.sp, rem * .5)); T.s = Math.min(r.L, T.s + T.sp * dt);
-      taxiPlace(c, routeAt(r.R, r.cum, T.s), dt, T.s < .1); FOOT.x = c.pos.x; FOOT.z = c.pos.z; const fx = Math.sin(c.h), fz = Math.cos(c.h);
-      cutCamLerp(c.pos.x - fx * 9 + Math.cos(c.h) * 2.5, 3.8, c.pos.z - fz * 9 - Math.sin(c.h) * 2.5, c.pos.x + fx * 6, 1.1, c.pos.z + fz * 6, .12);
-      const rm = r.L - T.s; cutCap('🚕 Едем · осталось ' + (rm > 1000 ? (rm / 1000).toFixed(1) + ' км' : Math.round(rm) + ' м') + (T.skip ? '' : ' <button id="taxiSkip">⏩ Быстрее</button>'));
-      if (T.s >= r.L) { end = 1; et = 0; cutFade(true, .35); DAY.t = (DAY.t + r.L / 1000 * .05) % 24; } }
-    else { et += dt; if (et > .4 && end === 1) { end = 2; scene.remove(c.root); c.dispose(); H.g.visible = true; FOOT.x = tx; FOOT.z = tz; FOOT.v = 0; FOOT.h = FOOT.camYaw = q ? Math.atan2(q.x - tx, q.z - tz) : FOOT.h; FOOT.cam.set(FOOT.x - Math.sin(FOOT.h) * 4, 2.4, FOOT.z - Math.cos(FOOT.h) * 4); PHONE.way = null; RADAR.route = null; CUT.cam = null; window.__camOv = null; cutFade(false, .4); }
-      if (et > .9) { const p = T.price; TAXI = { st: null }; cutEnd(); flash('🚕 Приехали · −' + p + ' 💰. Твоя машина осталась там, где ты её оставил', 2.6); } } };
+  const q = rnNearest(T.dest.x, T.dest.z, 300), r = routeMake(T.dr.x, T.dr.z, q ? q.x : T.dest.x, q ? q.z : T.dest.z); let tx = T.dest.x, tz = T.dest.z; if (q) { const P = rnPoint(q.e, q.s), off = q.e.w / 2 + 1.6; tx = q.x - P.tz * off; tz = q.z + P.tx * off; }
+  T.st = 'ride'; T.r = r; misHUD(null); PHONE.way = null; RADAR.route = null; /* the driver knows the way: no purple markers */
+  const h0 = T.dr.h; T.dr = { x: T.dr.x, z: T.dr.z, h: h0, sp: 0, s: 0, yaw: 0 }; T.sp = 0;
+  H.g.visible = false; FOOT.anim = { type: 'cut' }; cine(true); CUT.cam = null; let end = 0, et = 0, t0 = 0; const vmax = clamp(r.L / 25, 12, 20);
+  CUT.fn = dt => { t0 += dt; if (!end) { const rem = taxiDrive(T, r, dt, vmax); FOOT.x = c.pos.x; FOOT.z = c.pos.z; const f = [Math.sin(c.h), Math.cos(c.h)];
+      /* first person from the rear right seat; the view eases into corners like a head following the road */
+      const lk = c.h + T.dr.yaw * .22, bob = Math.sin(t0 * 9) * .006 * Math.min(1, T.dr.sp / 8), px = c.pos.x - f[0] * .25 - Math.cos(c.h) * .45, pz = c.pos.z - f[1] * .25 + Math.sin(c.h) * .45;
+      cutCam(px, 1.22 + bob, pz, px + Math.sin(lk) * 20, 1.2 + bob - T.dr.sp * .0015, pz + Math.cos(lk) * 20);
+      cutCap('🚕 Едем · осталось ' + (rem > 1000 ? (rem / 1000).toFixed(1) + ' км' : Math.round(rem) + ' м'));
+      if (rem < 3.5 && T.dr.sp < 3.6) { end = 1; et = 0; cutFade(true, .35); DAY.t = (DAY.t + r.L / 1000 * .05) % 24; } }
+    else { et += dt; taxiDrive(T, r, dt, 0); if (et > .4 && end === 1) { end = 2; scene.remove(c.root); c.dispose(); H.g.visible = true; FOOT.x = tx; FOOT.z = tz; FOOT.v = 0; FOOT.h = FOOT.camYaw = q ? Math.atan2(q.x - tx, q.z - tz) : FOOT.h; FOOT.cam.set(FOOT.x - Math.sin(FOOT.h) * 4, 2.4, FOOT.z - Math.cos(FOOT.h) * 4); PHONE.way = null; RADAR.route = null; CUT.cam = null; window.__camOv = null; cutFade(false, .4); }
+      if (et > .9) { const p = T.price; TAXI = { st: null }; cutEnd(); taxiRate(p); } } };
 }
-document.addEventListener('pointerdown', e => { if (e.target && e.target.id === 'taxiSkip') { e.preventDefault(); e.stopPropagation(); TAXI.skip = 1; } }, true);
+/* at the end of a trip the passenger rates the driver */
+function taxiRate(p) { const id = 'txR' + Date.now(), btns = [5, 4, 3, 2, 1].map(n => ['⭐'.repeat(1) + n, 'tx' + n, () => { misHUD(null); CS.taxiRate = (CS.taxiRate || 0) + 1; flash(n >= 4 ? '🚕 Спасибо за оценку ' + n + '/5!' : '🚕 Оценка ' + n + '/5 — таксист расстроен', 1.8); if (audio) beep(n >= 4 ? 880 : 300, .1, .1); }]);
+  misHUD('🚕 Приехали · −' + p + ' 💰', 'Оцени поездку', null, null, btns); setTimeout(() => { const el = $('mis'); if (el && !el.classList.contains('hidden') && MISBTN.tx5) misHUD(null); }, 12000); }
 /* ---- full-screen map: tap the radar (or press M on PC… B), pan/zoom, tap to drop a waypoint → GPS route ---- */
 var BM = { open: false, cx: 0, cz: 0, s: .2, ptrs: new Map(), moved: 0, t0: 0 };
 function bmOpen() { if (!CITY || !CITY.on || settings.mode !== 'free' || state !== 'race' || BM.open) return; const me = FOOT.on ? { x: FOOT.x, z: FOOT.z } : player.pos; BM.cx = me.x; BM.cz = me.z; const cv = $('bmC'); BM.s = Math.min(innerWidth, innerHeight) / 1600; BM.open = true; BM.wasPaused = paused; paused = true; $('bigMap').classList.remove('hidden'); bmDraw(); }
