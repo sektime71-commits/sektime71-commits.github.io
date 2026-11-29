@@ -9220,8 +9220,8 @@ function rndEvTick(dt) {
       const rem = T.dir > 0 ? e.len - T.s : T.s; if (rem < RN.nodes[T.dir > 0 ? e.b : e.a].r + 1.6) { const away = { x: T.x * 2 - me.x, z: T.z * 2 - me.z }; T.state = 'walk'; if (!pedCorner(T, away)) T.dir = -T.dir; else { T.state = 'run'; } } }
     T.ph += dt * 18;
     T.g.position.set(T.x, T.cross && T.cross.F ? 0 : CG_PAVE, T.z); T.g.rotation.y = T.h; animHuman(T.H, T.ph, 1, timeAcc, false);
-    MIS.target = null; PHONE.way = { x: T.x, z: T.z };
-    misHUD('🏃 ДЕРЖИ ВОРА!', FOOT.on ? 'Догони и схвати его' : 'Перегороди дорогу машиной (медленно!) или догони пешком', Math.max(0, 50 - E.t));
+    if (E.acc) { MIS.target = null; PHONE.way = { x: T.x, z: T.z }; misHUD('🏃 ДЕРЖИ ВОРА!', FOOT.on ? 'Догони и схвати его' : 'Перегороди дорогу машиной (медленно!) или догони пешком', Math.max(0, 50 - E.t)); }
+    else misHUD('🏃 ВОР С СУМКОЙ', 'Карманник убегает. Догонишь?', Math.max(0, 50 - E.t), null, [['🏃 ДОГНАТЬ', 'tAcc', () => { E.acc = 1; }], ['НЕТ', 'tNo', () => { rndEvEnd(); flash('Ты не стал вмешиваться', 1.2); }]]);
     const caught = d < (FOOT.on ? 1.6 : 3.2) && (FOOT.on || Math.abs(player.vF) < 9);
     if (d < 3.2 && !FOOT.on && Math.abs(player.vF) >= 9) { T.down = 1; fail('Ты сбил вора — сумку забрала полиция'); REP.add(-2, 'Перестарался'); crime(1, 'Наезд'); return; }
     if (caught) { payout(400 + Math.round(Math.random() * 400), 'Вернул украденную сумку'); REP.add(4, 'Поймал вора'); news('peds', { dist: districtAt(me.x, me.z).name }); CS.news[0][1] = '🦸 Прохожий задержал карманника в районе «' + districtAt(me.x, me.z).name + '»'; rndEvEnd(); return; }
@@ -9229,8 +9229,9 @@ function rndEvTick(dt) {
   }
   if (E.kind === 'crash') {
     if (E.cars) for (const c of E.cars) { c.hold = true; if (Math.random() < dt * 4) puff(c.pos.x, 1, c.pos.z, 0, 0, 1.2, 0x333333, .3); }
-    const d = Math.hypot(E.x - me.x, E.z - me.z); MIS.target = null; PHONE.way = { x: E.x, z: E.z };
-    misHUD('🚑 ДТП НА ДОРОГЕ', d < 12 ? 'Остановись и помоги пострадавшим' : 'Рядом авария — пострадавшим нужна помощь', Math.max(0, 90 - E.t));
+    const d = Math.hypot(E.x - me.x, E.z - me.z); if (E.acc || d < 14) { MIS.target = null; if (E.acc) PHONE.way = { x: E.x, z: E.z };
+    if (!E.helping) misHUD('🚑 ДТП НА ДОРОГЕ', d < 12 ? 'Остановись и помоги пострадавшим' : 'Рядом авария — пострадавшим нужна помощь', Math.max(0, 90 - E.t)); }
+    else misHUD('🚑 ДТП НА ДОРОГЕ', 'Рядом авария. Поедешь помочь?', Math.max(0, 90 - E.t), null, [['🚑 ПОМОЧЬ', 'cAcc', () => { E.acc = 1; RADAR.routeT = 0; }], ['МИМО', 'cNo', () => { rndEvEnd(); flash('Ты проехал мимо', 1.2); }]]);
     if (E.helping) { E.help += dt; misHUD('🚑 ПОМОЩЬ ПОСТРАДАВШИМ', 'Не отходи далеко…', null, E.help / 6 * 100); if (d > 14) { E.helping = false; flash('Ты ушёл — помощь прервана', 1.4); } if (E.help >= 6) { payout(250, 'Помог пострадавшим в ДТП'); REP.add(5, 'Помог людям'); msg('Скорая помощь', 'Спасибо, что остались до нашего приезда. Пострадавшие в порядке.'); rndEvEnd(); } }
     if (E.t > 90 && !E.helping) fail('Пострадавших забрала скорая');
   }
@@ -9254,7 +9255,7 @@ function rndEvStart(me, force) {
   const kind = force || (r < (D.id === 'cbd' || D.id === 'bay' ? .45 : .25) ? 'thief' : r < .7 + (night ? .1 : 0) + WX.rain * .1 ? 'crash' : 'hitch');
   if (kind === 'thief' && FOOT.inside) return;
   const q = streetPoint(me.x, me.z, kind === 'thief' ? 30 : 120, kind === 'thief' ? 70 : 260); if (!q) return;
-  const E = { kind, t: 0, x: q.x, z: q.z, turn: 2 };
+  const E = { kind, t: 0, x: q.x, z: q.z, turn: 2, userWay: PHONE.way };
   if (kind === 'thief' || kind === 'hitch') { const H = makeHuman(kind === 'thief' ? { skin: 0xe0ac69, shirt: 0x111111, pants: 0x111111, hair: 0x111111, cap: 0x111111, jacket: 0x1f2937 } : { skin: 0xf1c27d, shirt: 0xf59e0b, pants: 0x1e3a8a, hair: 0x6b4423, shoe: 0xf4f4f5 }); const T = { H, g: H.g, ph: 0 }; pedOnEdge(T, q.e, q.s, Math.random() < .5 ? 1 : -1, (Math.random() < .5 ? 1 : -1) * (q.w / 2 + 1.6)); H.g.position.set(T.x, CG_PAVE, T.z); scene.add(H.g); E.ped = T; }
   if (kind === 'thief') { flash('🏃 «Держи вора! Он украл сумку!»', 2.4); if (audio) beep(900, .15, .1); }
   if (kind === 'crash') { E.cars = []; for (const s of [-1, 1]) { const c = gridCar('traffic'); placeCarAt(c, q.x + q.tx * s * 2.2 - q.tz * s * 1.2, q.z + q.tz * s * 2.2 + q.tx * s * 1.2, q.h + s * .9); c.dmg = 70; c.hold = true; c.hitP = [c.pos.x + s, c.pos.z, 16]; E.cars.push(c); } feed('🚨 Неподалёку авария', 'red'); }
@@ -9268,7 +9269,7 @@ function rndEvAction() {
   const me = FOOT.on ? { x: FOOT.x, z: FOOT.z } : player.pos; if (Math.hypot(E.x - me.x, E.z - me.z) > 10 || (!FOOT.on && Math.abs(player.vF) > 3)) return null;
   return ['🚑 ПОМОЧЬ ПОСТРАДАВШИМ', () => { E.helping = true; E.help = 0; flash('🚑 Ты вызвал скорую и помогаешь…', 1.6); }];
 }
-function rndEvEnd() { const E = RNDEV.cur; if (!E) return; if (E.ped) scene.remove(E.ped.g); if (E.cars) for (const c of E.cars) { const k = npcs.indexOf(c); if (k >= 0) npcs.splice(k, 1); scene.remove(c.root); c.dispose(); } RNDEV.cur = null; PHONE.way = null; if (!MIS.on) misHUD(null); }
+function rndEvEnd() { const E = RNDEV.cur; if (!E) return; if (E.ped) scene.remove(E.ped.g); if (E.cars) for (const c of E.cars) { const k = npcs.indexOf(c); if (k >= 0) npcs.splice(k, 1); scene.remove(c.root); c.dispose(); } RNDEV.cur = null; PHONE.way = E.userWay || null; RADAR.routeT = 0; if (!MIS.on) misHUD(null); } // your own map marker comes back
 function rndEvSetup() { rndEvEnd(); RNDEV.t = 50; }
 
 chunkStatic(); // city furniture, parked cars, kiosks: split into cells so the camera only draws what is near
@@ -9977,6 +9978,8 @@ function arrestRelease() {
   showMsg('🚔', 'СВОБОДЕН'); setTimeout(() => { if ($('msg').textContent === '🚔') showMsg(''); }, 1800);
   flash('🚔 Свободен. Твоя машина у входа в участок', 3);
 }
+document.addEventListener('pointerup', e => { const t = e.target; if (t && t.closest && t.closest('#smClose') && FOOT.menu) { e.preventDefault(); shopMenu(false); } }, true); // the shop card always closes, also on iPad
+document.addEventListener('keydown', e => { if (e.code === 'Escape' && FOOT.menu) shopMenu(false); });
 document.addEventListener('pointerdown', e => { if (e.target && e.target.id === 'cutSkip') { e.preventDefault(); e.stopPropagation(); ARR.skip = 1; } }, true);
 
 /* ---- the holding cell (КПЗ) in every police station: walk in, close the bars, or end up here after an arrest ---- */
