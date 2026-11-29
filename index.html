@@ -450,7 +450,7 @@ body.cine #cineBars i{height:9vh}body.cine #touch,body.cine #hud,body.cine #tAct
 #tAct:active{transform:scale(.94)}#tAct kbd{font:800 11px system-ui;background:rgba(0,0,0,.18);border-radius:5px;padding:2px 6px;margin-left:6px}
 @keyframes tActIn{from{opacity:0;transform:translateY(8px)}}
 @media (pointer:fine){#tAct{right:50%;transform:translateX(50%);bottom:110px}#tAct:active{transform:translateX(50%) scale(.95)}}
-#cutCap{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(9vh + 10px);z-index:58;color:#fff;font:600 15px/1.35 system-ui;text-align:center;text-shadow:0 2px 3px #000,0 0 10px #000;max-width:86vw;pointer-events:none}#cutCap.hidden{display:none}#cutCap b{color:#fde047}#cutCap button{pointer-events:auto;margin-left:10px;border:0;border-radius:10px;padding:6px 12px;font:800 13px system-ui;background:rgba(255,255,255,.18);color:#fff;cursor:pointer}#footFade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:60;transition:opacity .22s}#footFade.on{opacity:1}
+#cutCap{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(9vh + 10px);z-index:58;color:#fff;font:600 15px/1.35 system-ui;text-align:center;text-shadow:0 2px 3px #000,0 0 10px #000;max-width:86vw;pointer-events:none}#cutCap.hidden{display:none}#cutCap b{color:#fde047}#cutCap button{pointer-events:auto;margin-left:10px;border:0;border-radius:10px;padding:6px 12px;font:800 13px system-ui;background:rgba(255,255,255,.18);color:#fff;cursor:pointer}#hudCash{display:none;position:absolute;right:calc(env(safe-area-inset-right) + 12px);top:calc(env(safe-area-inset-top) + 58px);background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.15);border-radius:12px;padding:5px 11px;font:900 16px system-ui;color:#86efac;text-shadow:0 1px 2px #000;text-align:right;pointer-events:none}#hudCash small{display:block;font:700 11px system-ui;color:#cbd5e1}body.citymode #hudCash{display:block}body.touch.citymode #hudCash{top:calc(env(safe-area-inset-top) + 54px);font-size:14px}#footFade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:60;transition:opacity .22s}#footFade.on{opacity:1}
 #footStamW{display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 14px);width:160px;height:7px;border-radius:9px;background:rgba(0,0,0,.45);overflow:hidden;z-index:30}
 #footStam{height:100%;width:100%;background:linear-gradient(90deg,#22c55e,#a3e635);transition:width .2s}
 body.foot #footStamW{display:block}body.foot #speedo,body.foot #nitroWrap,body.foot #nbar,body.foot #gear,body.foot #dmgW{opacity:0;pointer-events:none}
@@ -663,7 +663,7 @@ body.cityheli #tN,body.cityheli #tD{display:none!important}
 <div id="onToast" class="hidden" style="position:fixed;left:50%;top:18%;transform:translateX(-50%);background:rgba(0,0,0,.85);padding:10px 18px;border-radius:12px;font-weight:700;z-index:40;border-left:3px solid #3dd5ff"></div>
 <div id="camPad" class="hidden"></div>
 
-<div id="hud" class="hidden">
+<div id="hud" class="hidden"><div id="hudCash"></div>
   <div id="tl">
     <div class="box stat"><div class="k">ПОЗИЦИЯ</div><div class="v" id="pos">1<small>/6</small></div></div>
     <div class="box stat"><div class="k" id="lapK">КРУГ</div><div class="v" id="lap">1<small>/3</small></div></div>
@@ -6037,7 +6037,8 @@ $('gView').addEventListener('pointermove', e => {
 const gOff = e => { gPads.delete(e.pointerId); gResumeT = performance.now() + 1500; };
 $('gView').addEventListener('pointerup', gOff); $('gView').addEventListener('pointercancel', gOff);
 $('gView').addEventListener('wheel', e => { gDist = clamp(gDist * (e.deltaY > 0 ? 1.08 : .92), 4.2, 11); }, { passive: true });
-function updateCoins() { const t = '💰 ' + (SAVE.unlimited ? '∞' : SAVE.coins.toLocaleString('ru-RU')); $('gCoins').textContent = t; $('cCoins').textContent = t; $('mCoins').textContent = SAVE.unlimited ? '∞' : SAVE.coins >= 1e9 ? +(SAVE.coins / 1e9).toFixed(2) + ' млрд' : SAVE.coins >= 1e6 ? +(SAVE.coins / 1e6).toFixed(1) + ' млн' : SAVE.coins >= 100000 ? (SAVE.coins / 1000).toFixed(1) + 'K' : SAVE.coins.toLocaleString('ru-RU'); try { $('mStars').textContent = CUPS.reduce((a, _, ci) => a + cupStars(ci), 0); } catch (_) { } try { const L = league(SAVE.rating || 1000); $('mRank').textContent = L.i + ' ' + (SAVE.rating || 1000); } catch (_) { } }
+function hudCash() { const el = $('hudCash'); if (!el) return; const h = SAVE.unlimited ? '💰 ∞' : '💰 ' + SAVE.coins.toLocaleString('ru-RU') + (typeof CS !== 'undefined' && CS && CS.bank ? '<small>💳 ' + CS.bank.toLocaleString('ru-RU') + '</small>' : ''); if (el._h !== h) { el._h = h; el.innerHTML = h; } }
+function updateCoins() { try { hudCash(); } catch (_) { } const t = '💰 ' + (SAVE.unlimited ? '∞' : SAVE.coins.toLocaleString('ru-RU')); $('gCoins').textContent = t; $('cCoins').textContent = t; $('mCoins').textContent = SAVE.unlimited ? '∞' : SAVE.coins >= 1e9 ? +(SAVE.coins / 1e9).toFixed(2) + ' млрд' : SAVE.coins >= 1e6 ? +(SAVE.coins / 1e6).toFixed(1) + ' млн' : SAVE.coins >= 100000 ? (SAVE.coins / 1000).toFixed(1) + 'K' : SAVE.coins.toLocaleString('ru-RU'); try { $('mStars').textContent = CUPS.reduce((a, _, ci) => a + cupStars(ci), 0); } catch (_) { } try { const L = league(SAVE.rating || 1000); $('mRank').textContent = L.i + ' ' + (SAVE.rating || 1000); } catch (_) { } }
 function swatches(list, cur, key, extra = '') {
   if (!extra) extra = `<label class="opt sw pick ${list.includes(cur) ? '' : 'on'}" style="background:conic-gradient(red,yellow,lime,cyan,blue,magenta,red)"><input type="color" data-k="${key}" value="${hex6(cur)}"></label>`;
   return `<div class="opts sws">${list.map(c => `<div class="opt sw ${c === cur ? 'on' : ''}" style="background:${hex6(c)}" data-k="${key}" data-v="${c}"></div>`).join('')}${extra}</div>`;
@@ -9600,6 +9601,7 @@ function gangsTick(dt) {
 function extraTick(dt) {
   if (!CITY || !CITY.on || settings.mode !== 'free' || state !== 'race') return;
   if (!XTR.built) extraBuild();
+  if ((XTR.cashT = (XTR.cashT || 0) - dt) <= 0) { XTR.cashT = .5; hudCash(); }
   secretsTick(dt); gangsTick(dt); arrestTick(dt); jackFleeTick(dt); kpzTick(dt);
   if (XTR.rampB) XTR.rampB.visible = !CITY.inPark;
   if (RN && RN.hideout) { const me = FOOT.on ? { x: FOOT.x, z: FOOT.z } : player.pos, m = PLACES.list.find(q => q.T.id === 'hideout'); if (m && m.hidden && Math.hypot(me.x - m.x, me.z - m.z) < 12) { m.hidden = false; CS.found.hideout = 1; csSave(); feed('🕵 Ты нашёл тайное убежище контрабандистов', 'gold'); } }
