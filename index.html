@@ -495,6 +495,7 @@ body.foot #footHpW{display:block}
 #wasted{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:rgba(80,0,0,.0);pointer-events:none;opacity:0;transition:opacity .6s}#wasted.on{opacity:1;background:rgba(60,0,0,.45)}#wasted b{font:900 46px 'Russo One',system-ui;color:#f1f5f9;letter-spacing:3px;text-shadow:0 4px 20px #000}
 body.citymode #wDeg{display:none!important}
 body.touch #tAct{right:50%;transform:translateX(50%);bottom:auto;top:calc(env(safe-area-inset-top) + 58px);padding:9px 15px;font-size:13px;opacity:.95}body.touch #tAct:active{transform:translateX(50%) scale(.94)}
+body.cityheli #tN,body.cityheli #tD{display:none!important}
 </style>
 <link rel="preconnect" href="https://cdn.jsdelivr.net"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Russo+One&display=swap" rel="stylesheet">
@@ -2132,6 +2133,13 @@ function shoreSetup() {
     const sp = new THREE.Mesh(new THREE.CylinderGeometry(.05, .05, 1.8, 5), pile); sp.position.set(end.x, 1.8, end.z); scene.add(sp);
     BAY.piers.push({ a, ux, uz, L, W, cx, cz, end, side, root: r });
   }
+  // two helipads out on the water next to piers
+  BAY.pads = [];
+  const padTop = new THREE.MeshStandardMaterial({ map: canvasTex(256, 256, (c, w, h) => { c.fillStyle = '#334155'; c.fillRect(0, 0, w, h); c.strokeStyle = '#facc15'; c.lineWidth = 12; c.beginPath(); c.arc(128, 128, 104, 0, 7); c.stroke(); c.fillStyle = '#fff'; c.font = '900 150px Arial'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('H', 128, 136); }), roughness: .7 });
+  for (const k of [1, 3]) { const P = BAY.piers[k], x = P.end.x - P.uz * 10, z = P.end.z + P.ux * 10;
+    const pad = new THREE.Mesh(new THREE.CylinderGeometry(6.5, 6.5, .35, 32), [new THREE.MeshStandardMaterial({ color: 0x475569, roughness: .8 }), padTop, padTop]); pad.position.set(x, .85, z); pad.receiveShadow = true; scene.add(pad);
+    const br = new THREE.Mesh(new THREE.BoxGeometry(2.2, .25, 7), wood); br.position.set((x + P.end.x) / 2, .85, (z + P.end.z) / 2); br.rotation.y = Math.atan2(P.end.x - x, P.end.z - z); scene.add(br);
+    BAY.pads.push({ x, z, a: P.a }); }
   // sailboats far out on the bay
   const sailM = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: .8, side: THREE.DoubleSide }), hullM = new THREE.MeshStandardMaterial({ color: 0x1e3a8a, roughness: .5 });
   for (let k = 0; k < 7; k++) {
@@ -2141,7 +2149,8 @@ function shoreSetup() {
     scene.add(g); BAY.sails.push({ g, rad: r + 120 + Math.random() * 420, a: Math.random() * 6.28, w: (.004 + Math.random() * .006) * (Math.random() < .5 ? 1 : -1) });
   }
 }
-function onPier(x, z, m = 0) { for (const P of BAY.piers) { const dx = x - P.cx, dz = z - P.cz, al = dx * P.ux + dz * P.uz, ac = dx * P.uz - dz * P.ux; if (Math.abs(al) < P.L / 2 + 1 && Math.abs(ac) < P.W / 2 - .3 + m) return P; } return null; }
+function onPier(x, z, m = 0) { for (const H of BAY.pads || []) if (Math.hypot(x - H.x, z - H.z) < 6.3 + m || Math.hypot(x - (H.x * .5 + BAY.piers[0].end.x * 0), z - H.z) < 0) return H; for (const P of BAY.piers) { const ex = (P.end.x), ez = (P.end.z); for (const H of BAY.pads || []) { const mx = (H.x + ex) / 2, mz = (H.z + ez) / 2; if (Math.hypot(H.x - ex, H.z - ez) < 12 && Math.hypot(x - mx, z - mz) < 4) return H; } }
+  for (const P of BAY.piers) { const dx = x - P.cx, dz = z - P.cz, al = dx * P.ux + dz * P.uz, ac = dx * P.uz - dz * P.ux; if (Math.abs(al) < P.L / 2 + 1 && Math.abs(ac) < P.W / 2 - .3 + m) return P; } return null; }
 function nearPierEnd(x, z, rr) { let b = null, bd = rr; for (const P of BAY.piers) { const d = Math.min(Math.hypot(x - P.end.x, z - P.end.z), Math.hypot(x - P.side.x, z - P.side.z)); if (d < bd) { bd = d; b = P; } } return b; }
 function shoreTick(dt) {
   for (const S of BAY.sails) { S.a += S.w * dt; const G = CITY.G; S.g.position.set(G.CX + Math.sin(S.a) * S.rad, Math.sin(timeAcc + S.a * 9) * .1, G.CZ + Math.cos(S.a) * S.rad); S.g.rotation.y = S.a + (S.w > 0 ? Math.PI / 2 : -Math.PI / 2); S.g.rotation.z = Math.sin(timeAcc * .8 + S.a) * .05; }
@@ -2151,6 +2160,28 @@ function shoreTick(dt) {
 function boatRentAction() {
   if (!FOOT.on || FOOT.inside) return null; const P = onPier(FOOT.x, FOOT.z); if (!P || Math.hypot(FOOT.x - P.end.x, FOOT.z - P.end.z) > 7) return null;
   return ['⛵ ВЗЯТЬ КАТЕР · 150 💰', () => { if (!pay(150, 'Прокат катера')) return; vehGive('boat', P.side.x, P.side.z, P.a, [0xf8fafc, 0xfde047, 0xef4444][Math.floor(Math.random() * 3)]); flash('⛵ Катер твой. Причаливай к любому пирсу, чтобы выйти', 2.4); }];
+}
+
+/* ---- a helicopter for hire: take off from a pad on the bay, fly over the city, land on a pad to get out ---- */
+function heliRentAction() {
+  if (!FOOT.on || FOOT.inside || HELI.on || !BAY.pads) return null;
+  const H = BAY.pads.find(q => Math.hypot(FOOT.x - q.x, FOOT.z - q.z) < 6); if (!H) return null;
+  return ['🚁 ВЗЯТЬ ВЕРТОЛЁТ · 1200 💰', () => { if (!pay(1200, 'Прокат вертолёта')) return; cityHeliStart(H); }];
+}
+function cityHeliStart(P) {
+  if (!HELI.g) { HELI.g = buildHeli(); scene.add(HELI.g); }
+  HELI.on = true; HELI.city = true; HELI.g.visible = true; document.body.classList.add('heli', 'cityheli');
+  Object.assign(HELI, { x: P.x, z: P.z, y: 1.9, alt: 1.9, h: P.a, v: 0, yr: 0 }); HELI.camP.set(P.x - Math.sin(P.a) * 22, 12, P.z - Math.cos(P.a) * 22);
+  FOOT.H.g.visible = false; footUI(false); document.body.classList.remove('foot');
+  flash('🚁 ▲/E — вверх, ▼/X — вниз, руль — поворот, газ — вперёд. Сядь на площадку H, чтобы выйти', 3.2);
+}
+function cityHeliOff() { const H = HELI; HELI.city = false; heliOff(true); FOOT.x = H.x + 3; FOOT.z = H.z; FOOT.y = .95; FOOT.H.g.visible = true; footUI(true); document.body.classList.remove('cityheli'); FOOT.camYaw = H.h; }
+function cityHeliTick(dt) { // after heliTick: landing rules, minimum height over the city, the exit button
+  const H = HELI, pad = BAY.pads.find(q => Math.hypot(H.x - q.x, H.z - q.z) < 9), water = SHORE && Math.hypot(H.x - SHORE.x, H.z - SHORE.z) > SHORE.r + 3;
+  const minA = pad ? 1.9 : water ? 4 : 38; if (H.alt < minA) H.alt = lerp(H.alt, minA, 1 - Math.exp(-dt * 3)); if (H.y < minA - 2) H.y = lerp(H.y, minA, 1 - Math.exp(-dt * 4));
+  FOOT.x = H.x; FOOT.z = H.z; // radar, culling and the city follow the helicopter
+  const btn = $('tAct'); const landed = pad && H.y < 3 && Math.abs(H.v) < 3;
+  if (landed) { btn.classList.remove('hidden'); btn.innerHTML = '🚶 ВЫЙТИ' + (isTouch ? '' : ' <kbd>F</kbd>'); FOOT.act = cityHeliOff; FOOT.label = 'ВЫЙТИ'; } else { btn.classList.add('hidden'); FOOT.act = null; FOOT.label = ''; }
 }
 /* ===================== GAME (three.js) ===================== */
 const $ = id => document.getElementById(id);
@@ -3831,8 +3862,8 @@ function vfovFor(hfov, vmin, vmax) { return clamp(2 * Math.atan(Math.tan(hfov * 
 function snapCamera() { const c = player, fx = Math.sin(c.h), fz = Math.cos(c.h); camPos.set(c.pos.x - fx * 6, 2.4, c.pos.z - fz * 6); camLook.set(c.pos.x + fx * 4, 1.1, c.pos.z + fz * 4); camera.position.copy(camPos); camera.lookAt(camLook); }
 function updateCamera(dt) {
   if (STORY.cine && !window.__fc) { cineCam(dt); return; }
-  if (FOOT.on && !window.__fc) { footCam(dt); return; }
   if (HELI.on && !window.__fc) { heliCam(dt); return; }
+  if (FOOT.on && !window.__fc) { footCam(dt); return; }
   if (JET.on && !window.__fc) { jetCam(dt); return; }
   if (SPACE.on && !window.__fc) { spaceCam(dt); return; }
   if (KD.t > 0 && KD.v && camMode !== 2) { const v = KD.v, sd = Math.sign(v.q.lat - player.q.lat) || 1; camera.position.set(v.pos.x + NX[v.q.i] * sd * 7 - TX[v.q.i] * 4, 2.2 + v.y, v.pos.z + NZ[v.q.i] * sd * 7 - TZ[v.q.i] * 4); camera.lookAt(v.pos.x, .8 + v.y, v.pos.z); camera.fov = vfovFor(80, 40, 70); camera.updateProjectionMatrix(); player.cockpit.g.visible = false; return; }
@@ -4159,12 +4190,13 @@ function heliTick(dt, racing) {
   H.v = clamp(H.v + (thr * 14 - brk * 18 - .25 * H.v) * dt, -10, 62);
   H.x += Math.sin(H.h) * H.v * dt; H.z += Math.cos(H.h) * H.v * dt;
   // stay near the city: soft pull back towards the track
-  const q = trackQuery(H.x, H.z, player.q.i), far = Math.abs(q.lat) - 220; if (far > 0) { H.x -= NX[q.i] * Math.sign(q.lat) * far * dt; H.z -= NZ[q.i] * Math.sign(q.lat) * far * dt; }
-  H.alt = clamp((H.alt || 40) + ((k.climb ? 1 : 0) - (k.dive ? 1 : 0)) * 18 * dt, 8, 140); H.y = lerp(H.y, H.alt + Math.sin(timeAcc * .7) * 1.2, 1 - Math.exp(-dt * 2));
+  const q = trackQuery(H.x, H.z, player.q.i), far = H.city ? Math.hypot(H.x - CITY.G.CX, H.z - CITY.G.CZ) - CITY.G.R - 900 : Math.abs(q.lat) - 220; if (far > 0 && H.city) { const d = Math.hypot(H.x - CITY.G.CX, H.z - CITY.G.CZ); H.x -= (H.x - CITY.G.CX) / d * far * dt; H.z -= (H.z - CITY.G.CZ) / d * far * dt; } else if (far > 0) { H.x -= NX[q.i] * Math.sign(q.lat) * far * dt; H.z -= NZ[q.i] * Math.sign(q.lat) * far * dt; }
+  H.alt = clamp((H.alt || 40) + ((k.climb ? 1 : 0) - (k.dive ? 1 : 0)) * 18 * dt, H.city ? 1.9 : 8, 140); H.y = lerp(H.y, H.alt + Math.sin(timeAcc * .7) * 1.2, 1 - Math.exp(-dt * 2));
   H.g.position.set(H.x, H.y, H.z); H.g.rotation.set(clamp(H.v / 62, -.2, 1) * .22, H.h, -H.yr * .35, 'YXZ');
   H.rotor.rotation.y += dt * 38; H.tail.rotation.x += dt * 60; H.beacon.visible = Math.floor(timeAcc * 2) % 2 === 0;
   // keep the hidden player car under the helicopter so minimap / distance logic follows it
-  player.pos.x = H.x; player.pos.z = H.z; player.q = q;
+  if (H.city) cityHeliTick(dt); else { player.pos.x = H.x; player.pos.z = H.z; player.q = q; }
+  if (H.city) return; // hired in the city: no guns
   if (!racing || player.finish != null) return;
   // aim: nearest car in front of the helicopter
   let best = null, bs = 1e9; const fx = Math.sin(H.h), fz = Math.cos(H.h);
@@ -6480,6 +6512,7 @@ function pushOut(kind, x, z, a, b, r) {
   const dx = FOOT.x - x, dz = FOOT.z - z, d = Math.hypot(dx, dz), m = a + r; if (d < m && d > 1e-4) { FOOT.x += dx / d * (m - d); FOOT.z += dz / d * (m - d); }
 }
 function footTick(dt) {
+  if (HELI.on && HELI.city) return; // flying a hired helicopter
   const btn = $('tAct'); let label = '', act = null;
   if (!FOOT.on) { if (canExit()) { label = '🚶 ВЫЙТИ'; act = footExit; } }
   else {
@@ -7082,7 +7115,7 @@ function cityAction() {
     if (CITY.ownCar && Math.hypot(FOOT.x - CITY.ownCar.pos.x, FOOT.z - CITY.ownCar.pos.z) < 3.6) return ['🚗 СЕСТЬ В СВОЮ МАШИНУ', takeOwnCar];
     if (MIS.on && MIS.type === 'theft' && MIS.stage === 'find' && MIS.thiefCar && Math.hypot(FOOT.x - MIS.thiefCar.pos.x, FOOT.z - MIS.thiefCar.pos.z) < 3.6)
       return ['🔓 УГНАТЬ ' + MIS.thiefCar.name.toUpperCase(), () => { const c = MIS.thiefCar; if (!c) return; MIS.thiefCar = null; stealCar(c); crime(2, 'Угон'); MIS.stage = 'deliver'; const q = streetPoint(player.pos.x, player.pos.z, 700, 1200); setDest(q.x, q.z, MTYPES.theft.col); flash('🔓 Угнал! Сбрось хвост полиции и гони в гараж', 3); }];
-    const vj = boatRentAction() || vehPlaceAction() || vehFootAction(); if (vj) return vj;
+    const vj = heliRentAction() || boatRentAction() || vehPlaceAction() || vehFootAction(); if (vj) return vj;
     const tk = pedTalkAction(); if (tk) return tk;
     let pk = null, bd = 3.4; for (const c of CITY.parked) if (!c.gone) { const d = Math.hypot(FOOT.x - c.x, FOOT.z - c.z); if (d < bd) { bd = d; pk = c; } }
     if (pk && Math.hypot(FOOT.x - p.pos.x, FOOT.z - p.pos.z) > 3.6) return ['🔓 УГНАТЬ ЭТУ МАШИНУ', () => {
@@ -8290,6 +8323,8 @@ window.__sr.geo = () => { const G = CITY.G; let mx = 0; for (let i = 0; i < N; i
 window.__sr.pier = k => { const P = BAY.piers[k || 0]; if (!FOOT.on) footExit(); FOOT.anim = null; FOOT.x = P.end.x - P.ux * 3; FOOT.z = P.end.z - P.uz * 3; FOOT.h = P.a; FOOT.camYaw = P.a; return { piers: BAY.piers.length, shore: SHORE && Math.round(SHORE.r) }; };
 window.__sr.boatState = () => ({ model: player.cfg.model, foot: FOOT.on, x: Math.round(player.pos.x), z: Math.round(player.pos.z), d: SHORE ? Math.round(Math.hypot(player.pos.x - SHORE.x, player.pos.z - SHORE.z)) : 0, v: Math.round(player.vF * 3.6), label: FOOT.label || '' });
 window.__sr.pierSide = k => { const P = BAY.piers[k || 0]; return { x: P.side.x, z: P.side.z, a: P.a }; };
+window.__sr.heli = () => ({ on: HELI.on, city: !!HELI.city, y: +HELI.y.toFixed(1), alt: +(HELI.alt || 0).toFixed(1), x: Math.round(HELI.x), z: Math.round(HELI.z), act: FOOT.label, foot: FOOT.on });
+window.__sr.toPad = k => { const P = BAY.pads[k || 0]; if (!FOOT.on) footExit(); FOOT.anim = null; FOOT.x = P.x + 1; FOOT.z = P.z; return true; };
 </script>
 </body>
 </html>
