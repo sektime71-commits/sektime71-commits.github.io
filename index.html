@@ -2262,7 +2262,7 @@ function shoreSetup() {
     scene.add(g); BAY.sails.push({ g, rad: r + 50 + Math.random() * (RN && RN.ML ? 90 : 420), a: Math.random() * 6.28, w: (.004 + Math.random() * .006) * (Math.random() < .5 ? 1 : -1) });
   }
 }
-function onPier(x, z, m = 0) { for (const H of BAY.pads || []) if (Math.hypot(x - H.x, z - H.z) < 6.3 + m || Math.hypot(x - (H.x * .5 + BAY.piers[0].end.x * 0), z - H.z) < 0) return H; for (const P of BAY.piers) { const ex = (P.end.x), ez = (P.end.z); for (const H of BAY.pads || []) { const mx = (H.x + ex) / 2, mz = (H.z + ez) / 2; if (Math.hypot(H.x - ex, H.z - ez) < 12 && Math.hypot(x - mx, z - mz) < 4) return H; } }
+function onPier(x, z, m = 0) { for (const H of BAY.pads || []) if (!H.land && (Math.hypot(x - H.x, z - H.z) < 6.3 + m || Math.hypot(x - (H.x * .5 + BAY.piers[0].end.x * 0), z - H.z) < 0)) return H; for (const P of BAY.piers) { const ex = (P.end.x), ez = (P.end.z); for (const H of BAY.pads || []) { const mx = (H.x + ex) / 2, mz = (H.z + ez) / 2; if (Math.hypot(H.x - ex, H.z - ez) < 12 && Math.hypot(x - mx, z - mz) < 4) return H; } }
   for (const P of BAY.piers) { const dx = x - P.cx, dz = z - P.cz, al = dx * P.ux + dz * P.uz, ac = dx * P.uz - dz * P.ux; if (Math.abs(al) < P.L / 2 + 1 && Math.abs(ac) < P.W / 2 - .3 + m) return P; } return null; }
 function nearPierEnd(x, z, rr) { let b = null, bd = rr; for (const P of BAY.piers) { const d = Math.min(Math.hypot(x - P.end.x, z - P.end.z), Math.hypot(x - P.side.x, z - P.side.z)); if (d < bd) { bd = d; b = P; } } return b; }
 function shoreTick(dt) {
@@ -2274,7 +2274,7 @@ function shoreTick(dt) {
     if (FOOT.swim && d < SHORE.r - 1 && !beach) FOOT.swim = false; }
 }
 function boatRentAction() {
-  if (!FOOT.on || FOOT.inside) return null; const P = onPier(FOOT.x, FOOT.z); if (!P || Math.hypot(FOOT.x - P.end.x, FOOT.z - P.end.z) > 7) return null;
+  if (!FOOT.on || FOOT.inside) return null; const P = onPier(FOOT.x, FOOT.z); if (!P || !P.end || Math.hypot(FOOT.x - P.end.x, FOOT.z - P.end.z) > 7) return null;
   return ['⛵ ВЗЯТЬ КАТЕР · 150 💰', () => { if (!pay(150, 'Прокат катера')) return; vehGive('boat', P.side.x, P.side.z, P.a, [0xf8fafc, 0xfde047, 0xef4444][Math.floor(Math.random() * 3)]); flash('⛵ Катер твой. Причаливай к любому пирсу, чтобы выйти', 2.4); }];
 }
 
@@ -8332,6 +8332,7 @@ function cityRadar(g, c) {
   for (const m of PLACES.list) if (!m.hidden && Math.hypot(m.x - me.x, m.z - me.z) < R * 1.1) blip(m.x, m.z, ({ police: '#3b82f6', hospital: '#ef4444', casino: '#eab308', club: '#d946ef', bar: '#c026d3', gym: '#ea580c', mall: '#14b8a6' })[m.T.id] || '#f97316', 6, '#fff');
   for (const S of (RN && RN.secrets) || []) if (S.shown && !CS.secrets.includes(S.id) && Math.hypot(S.x - me.x, S.z - me.z) < R * 1.1) blip(S.x, S.z, '#fb923c', 4, '#fff');
   for (const P of BAY.piers) if (Math.hypot(P.end.x - me.x, P.end.z - me.z) < R * 1.1) blip(P.end.x, P.end.z, '#38bdf8', 6, '#fff');
+  if (typeof TAXI === 'object' && TAXI && TAXI.car) blip(TAXI.car.pos.x, TAXI.car.pos.z, '#facc15', 8, '#111');
   for (const H of BAY.pads || []) if (Math.hypot(H.x - me.x, H.z - me.z) < R * 1.1) blip(H.x, H.z, '#f97316', 7, '#fff'); // helipads: rent a helicopter
   for (const m of PROP.marks) if (Math.hypot(m.x - me.x, m.z - me.z) < R * 1.1) blip(m.x, m.z, CS.props.includes(m.P.id) ? '#22c55e' : '#94a3b8', 6, '#fff');
   for (const cc of CITY.cops || []) blip(cc.pos.x, cc.pos.z, Math.floor(timeAcc * 6) % 2 ? '#ef4444' : '#3b82f6', 5);
@@ -9413,7 +9414,7 @@ window.__sr.meshWho = () => { const fr = new THREE.Frustum().setFromProjectionMa
   return Object.entries(by).sort((a, b) => b[1] - a[1]).slice(0, 16); };
 Object.assign(window.__cg, { drawCityMap, storySetup, rndEvEnd, get STORY() { return STORY; } });
 window.__sr.frameInfo = (n = 10) => new Promise(res => { renderer.info.autoReset = false; renderer.info.reset(); let k = 0; const f = () => { if (++k < n) return requestAnimationFrame(f); const r = { calls: Math.round(renderer.info.render.calls / (n - 1)), tris: Math.round(renderer.info.render.triangles / (n - 1)) }; renderer.info.autoReset = true; res(r); }; requestAnimationFrame(f); });
-window.__cg.cityWaterAt = cityWaterAt; Object.defineProperty(window.__cg, "RADAR", { get: () => RADAR }); window.__cg.bmOpen = bmOpen; Object.assign(window.__cg, { dbgIn: () => ({ auto: settings.autoGas, keys: Object.entries(keys).filter(([, v]) => v).map(([k]) => k), inp: player.inp && [player.inp.thr, player.inp.brk], ctl: settings.ctl }), busted, shopEnter, shopLeave, stealCar, crime, gpsGuide, placeTypes }); for (const [k, f] of [["ARR", () => ARR], ["INT", () => INT], ["CUT", () => CUT], ["CITYc", () => CITY], ["cars", () => cars]]) Object.defineProperty(window.__cg, k, { get: f }); Object.defineProperty(window.__cg, "OBST", { get: () => OBST }); Object.defineProperty(window.__cg, "BRK", { get: () => BRK }); Object.defineProperty(window.__cg, "SHORE", { get: () => SHORE });
+window.__cg.cityWaterAt = cityWaterAt; Object.defineProperty(window.__cg, "RADAR", { get: () => RADAR }); window.__cg.bmOpen = bmOpen; Object.assign(window.__cg, { TX: () => ({ st: TAXI.st, s: TAXI.s && Math.round(TAXI.s), L: TAXI.r && Math.round(TAXI.r.L), anim: !!FOOT.anim }), TXc: () => TAXI.car, dbgIn: () => ({ auto: settings.autoGas, keys: Object.entries(keys).filter(([, v]) => v).map(([k]) => k), inp: player.inp && [player.inp.thr, player.inp.brk], ctl: settings.ctl }), busted, shopEnter, shopLeave, stealCar, crime, gpsGuide, placeTypes }); for (const [k, f] of [["ARR", () => ARR], ["INT", () => INT], ["CUT", () => CUT], ["CITYc", () => CITY], ["cars", () => cars]]) Object.defineProperty(window.__cg, k, { get: f }); Object.defineProperty(window.__cg, "OBST", { get: () => OBST }); Object.defineProperty(window.__cg, "BRK", { get: () => BRK }); Object.defineProperty(window.__cg, "SHORE", { get: () => SHORE });
 
 window.__sr.prof = (reset) => { const o = { max: Object.fromEntries(Object.entries(PROF.max).map(([k, v]) => [k, +v.toFixed(1)])), sum: Object.fromEntries(Object.entries(PROF.sum).map(([k, v]) => [k, Math.round(v)])), texq: TEXQ.done }; if (reset) { PROF.max = {}; PROF.sum = {}; } return o; };
 window.__sr.camRight = () => { camera.updateMatrixWorld(); const e = camera.matrixWorld.elements, d = camera.getWorldDirection(new THREE.Vector3()), h = Math.atan2(d.x, d.z); return { right: [e[0], e[2]], formula: [-Math.cos(h), Math.sin(h)], fwd: [d.x, d.z] }; };
@@ -9604,7 +9605,7 @@ function extraTick(dt) {
   if (!CITY || !CITY.on || settings.mode !== 'free' || state !== 'race') return;
   if (!XTR.built) extraBuild();
   if ((XTR.cashT = (XTR.cashT || 0) - dt) <= 0) { XTR.cashT = .5; hudCash(); }
-  secretsTick(dt); gangsTick(dt); arrestTick(dt); jackFleeTick(dt); kpzTick(dt);
+  secretsTick(dt); gangsTick(dt); taxiTick(dt); arrestTick(dt); jackFleeTick(dt); kpzTick(dt);
   if (XTR.rampB) XTR.rampB.visible = !CITY.inPark;
   if (RN && RN.hideout) { const me = FOOT.on ? { x: FOOT.x, z: FOOT.z } : player.pos, m = PLACES.list.find(q => q.T.id === 'hideout'); if (m && m.hidden && Math.hypot(me.x - m.x, me.z - m.z) < 12) { m.hidden = false; CS.found.hideout = 1; csSave(); feed('🕵 Ты нашёл тайное убежище контрабандистов', 'gold'); } }
 }
@@ -9692,30 +9693,45 @@ document.querySelectorAll('#moneyP .opt').forEach(o => o.onclick = () => {
   if (!confirm(full ? 'Полный новый старт: 300 💰, только стартовая машина, сброс недвижимости, банка, сюжета и репутации. Продолжить?' : 'Убрать бесконечные деньги и начать с 300 💰? Машины останутся. Вернуть безлимит можно только промокодом.')) return;
   econFresh(full); });
 moneyRowSync(); $('btnPrefs') && $('btnPrefs').addEventListener('click', moneyRowSync);
-/* ---- taxi: call a cab and ride to your map marker ---- */
+/* ---- taxi: a cab drives to you through the city, you get in, it drives you to your marker ---- */
+var TAXI = { st: null };
+function routeMake(x0, z0, x1, z1) { let R = cityRoute(x0, z0, x1, z1) || []; if (R.length < 2) R = [[x0, z0], [x1, z1]]; const cum = [0]; for (let i = 1; i < R.length; i++) cum.push(cum[i - 1] + Math.hypot(R[i][0] - R[i - 1][0], R[i][1] - R[i - 1][1])); return { R, cum, L: cum[cum.length - 1] }; }
+function taxiPlace(c, P, dt, snap) { const lane = 2.2; c.pos.x = P.x - Math.cos(P.h) * lane; c.pos.z = P.z + Math.sin(P.h) * lane; c.h = snap ? P.h : c.h + wrapA(P.h - c.h) * Math.min(1, dt * 5); c.vel.x = c.vel.z = 0; updateCarVisual(c, dt); }
+function taxiCancel(msg) { const T = TAXI; if (T.car) { scene.remove(T.car.root); T.car.dispose(); } TAXI = { st: null }; misHUD(null); if (msg) flash(msg, 1.6); }
 function taxiTo(x, z) {
+  if (TAXI.st) { flash('🚕 Такси уже вызвано', 1.4); return; }
   if (!FOOT.on || FOOT.inside) { flash('🚕 Выйди из машины — такси возит пешеходов', 2); return; }
   if (CITY.stars) { flash('🚕 С розыском такси не приедет', 2); return; }
   const d = Math.hypot(x - FOOT.x, z - FOOT.z); if (d < 60) { flash('🚕 Это совсем рядом — дойдёшь пешком', 1.6); return; }
-  const price = Math.round((60 + d * .35) / 5) * 5; if (!pay(price, 'Такси')) return;
-  const q = rnNearest(x, z, 300); let tx = x, tz = z; if (q) { const P = rnPoint(q.e, q.s), off = q.e.w / 2 + 1.6; tx = q.x - P.tz * off; tz = q.z + P.tx * off; }
-  bmClose(); cine(true); cutFade(true, .4); if (audio) beep(880, .08, .1);
-  const from = { x: FOOT.x, z: FOOT.z }; let R = cityRoute(from.x, from.z, q ? q.x : x, q ? q.z : z) || []; if (R.length < 2) R = [[from.x, from.z], [tx, tz]];
-  const cum = [0]; for (let i = 1; i < R.length; i++) cum.push(cum[i - 1] + Math.hypot(R[i][0] - R[i - 1][0], R[i][1] - R[i - 1][1]));
-  const L = cum[cum.length - 1], len = Math.min(L, 130), s0 = L - len, dur = Math.max(4, len / 13), md = CARS_ONLY.find(m => m.style === 'sedan') || CARS_ONLY[0];
-  let t = 0, car = null, st = 0; const H = FOOT.H; FOOT.anim = { type: 'cut' };
-  cutCap('🚕 Такси везёт тебя · ' + (d > 1000 ? (d / 1000).toFixed(1) + ' км' : Math.round(d) + ' м') + ' · ' + price + ' 💰');
-  CUT.fn = dt => { t += dt;
-    if (st === 0 && t > .45) { st = 1; t = 0; H.g.visible = false; car = new Car({ model: md.id, tune: Object.assign(defTune(md), { color: 0xfacc15, pattern: 'none', wing: 0, glow: 0 }), plate: 'ТАКСИ' }, 'Такси', false); scene.add(car.root); car.hold = true;
-      CUT.cam = null; DAY.t = (DAY.t + d / 1000 * .05) % 24; cutFade(false, .45); }
-    if (st === 1) { const u = clamp(t / dur, 0, 1), e = 1 - Math.pow(1 - u, 1.6), P = routeAt(R, cum, s0 + len * e), lane = 2.2;
-      car.pos.x = P.x - Math.cos(P.h) * lane; car.pos.z = P.z + Math.sin(P.h) * lane; car.h = t < .05 ? P.h : car.h + wrapA(P.h - car.h) * Math.min(1, dt * 6); car.vel.x = car.vel.z = 0; updateCarVisual(car, dt);
-      FOOT.x = car.pos.x; FOOT.z = car.pos.z; const fx = Math.sin(car.h), fz = Math.cos(car.h);
-      cutCamLerp(car.pos.x - fx * 8.5 + Math.cos(car.h) * 2.5, 3.6, car.pos.z - fz * 8.5 - Math.sin(car.h) * 2.5, car.pos.x + fx * 5, 1.1, car.pos.z + fz * 5, .12);
-      if (u >= 1) { st = 2; t = 0; cutFade(true, .35); } }
-    if (st === 2 && t > .4) { st = 3; t = 0; scene.remove(car.root); car.dispose(); H.g.visible = true; FOOT.x = tx; FOOT.z = tz; FOOT.v = 0; FOOT.h = FOOT.camYaw = q ? Math.atan2(q.x - tx, q.z - tz) : FOOT.h; FOOT.cam.set(FOOT.x - Math.sin(FOOT.h) * 4, 2.4, FOOT.z - Math.cos(FOOT.h) * 4); PHONE.way = null; RADAR.route = null; CUT.cam = null; window.__camOv = null; cutFade(false, .4); }
-    if (st === 3 && t > .45) { cutEnd(); flash('🚕 Приехали · −' + price + ' 💰. Твоя машина осталась там, где ты её оставил', 2.6); } };
+  const price = Math.round((60 + d * .35) / 5) * 5; if (cash() + CS.bank < price && !SAVE.unlimited) { flash('🚕 Поездка стоит ' + price + ' 💰 — не хватает денег', 2); return; }
+  const me = rnNearest(FOOT.x, FOOT.z, 200), st = streetPoint(FOOT.x, FOOT.z, 220, 380) || streetPoint(FOOT.x, FOOT.z, 120, 600); if (!me || !st) { flash('🚕 Рядом нет дороги для такси', 1.6); return; }
+  const md = CARS_ONLY.find(m => m.style === 'sedan') || CARS_ONLY[0], car = new Car({ model: md.id, tune: Object.assign(defTune(md), { color: 0xfacc15, pattern: 'none', wing: 0, glow: 0 }), plate: 'ТАКСИ' }, 'Такси', false); scene.add(car.root); car.hold = true;
+  const r = routeMake(st.x, st.z, me.x, me.z), v = clamp(r.L / 26, 8, 17);
+  TAXI = { st: 'come', car, r, s: 0, v, price, dest: { x, z }, pick: { x: me.x, z: me.z }, t: 0 }; taxiPlace(car, routeAt(r.R, r.cum, 0), 0, true);
+  bmClose(); flash('🚕 Такси вызвано. Жди у дороги — машина уже едет', 2.2); if (audio) beep(880, .08, .1);
 }
+function taxiTick(dt) {
+  const T = TAXI; if (!T.st || !T.car) return; const c = T.car; T.t += dt; const on = Math.floor(timeAcc * 2) % 2;
+  if (T.st === 'come') { T.s = Math.min(T.r.L, T.s + T.v * Math.min(1, .3 + T.s / 30) * dt); taxiPlace(c, routeAt(T.r.R, T.r.cum, T.s), dt);
+    const left = Math.max(0, (T.r.L - T.s) / T.v); misHUD('🚕 ТАКСИ ЕДЕТ К ТЕБЕ', 'Жди у дороги · ' + Math.round(T.r.L - T.s) + ' м', left, null, [['✕ ОТМЕНИТЬ', 'txNo', () => taxiCancel('🚕 Вызов отменён')]]);
+    if (T.s >= T.r.L) { T.st = 'wait'; T.t = 0; if (audio) { beep(520, .12, .1); setTimeout(() => beep(520, .12, .1), 180); } } }
+  else if (T.st === 'wait') { const d = Math.hypot(FOOT.x - c.pos.x, FOOT.z - c.pos.z);
+    misHUD('🚕 ТАКСИ ПРИЕХАЛО', FOOT.on ? (d < 7 ? 'Садимся…' : 'Подойди к жёлтой машине · ' + Math.round(d) + ' м') : 'Выйди из машины и подойди к такси', Math.max(0, 60 - T.t), null, [['✕ ОТМЕНИТЬ', 'txNo', () => taxiCancel('🚕 Вызов отменён')]]);
+    if (FOOT.on && !FOOT.inside && !FOOT.anim && d < 7) taxiRide(); else if (T.t > 60) taxiCancel('🚕 Таксист не дождался и уехал'); }
+}
+function taxiRide() {
+  const T = TAXI, c = T.car, H = FOOT.H; if (!pay(T.price, 'Такси')) { taxiCancel(); return; }
+  const q = rnNearest(T.dest.x, T.dest.z, 300), r = routeMake(c.pos.x, c.pos.z, q ? q.x : T.dest.x, q ? q.z : T.dest.z); let tx = T.dest.x, tz = T.dest.z; if (q) { const P = rnPoint(q.e, q.s), off = q.e.w / 2 + 1.6; tx = q.x - P.tz * off; tz = q.z + P.tx * off; }
+  T.st = 'ride'; T.s = 0; T.sp = 0; T.r = r; T.skip = 0; misHUD(null); H.g.visible = false; FOOT.anim = { type: 'cut' }; cine(true); CUT.cam = null; let end = 0, et = 0;
+  CUT.fn = dt => { if (!end) { T.sp = Math.min(T.skip ? 90 : 16, T.sp + dt * (T.skip ? 60 : 4)); const rem = r.L - T.s; if (rem < 40 && !T.skip) T.sp = Math.max(4, Math.min(T.sp, rem * .5)); T.s = Math.min(r.L, T.s + T.sp * dt);
+      taxiPlace(c, routeAt(r.R, r.cum, T.s), dt, T.s < .1); FOOT.x = c.pos.x; FOOT.z = c.pos.z; const fx = Math.sin(c.h), fz = Math.cos(c.h);
+      cutCamLerp(c.pos.x - fx * 9 + Math.cos(c.h) * 2.5, 3.8, c.pos.z - fz * 9 - Math.sin(c.h) * 2.5, c.pos.x + fx * 6, 1.1, c.pos.z + fz * 6, .12);
+      const rm = r.L - T.s; cutCap('🚕 Едем · осталось ' + (rm > 1000 ? (rm / 1000).toFixed(1) + ' км' : Math.round(rm) + ' м') + (T.skip ? '' : ' <button id="taxiSkip">⏩ Быстрее</button>'));
+      if (T.s >= r.L) { end = 1; et = 0; cutFade(true, .35); DAY.t = (DAY.t + r.L / 1000 * .05) % 24; } }
+    else { et += dt; if (et > .4 && end === 1) { end = 2; scene.remove(c.root); c.dispose(); H.g.visible = true; FOOT.x = tx; FOOT.z = tz; FOOT.v = 0; FOOT.h = FOOT.camYaw = q ? Math.atan2(q.x - tx, q.z - tz) : FOOT.h; FOOT.cam.set(FOOT.x - Math.sin(FOOT.h) * 4, 2.4, FOOT.z - Math.cos(FOOT.h) * 4); PHONE.way = null; RADAR.route = null; CUT.cam = null; window.__camOv = null; cutFade(false, .4); }
+      if (et > .9) { const p = T.price; TAXI = { st: null }; cutEnd(); flash('🚕 Приехали · −' + p + ' 💰. Твоя машина осталась там, где ты её оставил', 2.6); } } };
+}
+document.addEventListener('pointerdown', e => { if (e.target && e.target.id === 'taxiSkip') { e.preventDefault(); e.stopPropagation(); TAXI.skip = 1; } }, true);
 /* ---- full-screen map: tap the radar (or press M on PC… B), pan/zoom, tap to drop a waypoint → GPS route ---- */
 var BM = { open: false, cx: 0, cz: 0, s: .2, ptrs: new Map(), moved: 0, t0: 0 };
 function bmOpen() { if (!CITY || !CITY.on || settings.mode !== 'free' || state !== 'race' || BM.open) return; const me = FOOT.on ? { x: FOOT.x, z: FOOT.z } : player.pos; BM.cx = me.x; BM.cz = me.z; const cv = $('bmC'); BM.s = Math.min(innerWidth, innerHeight) / 1600; BM.open = true; BM.wasPaused = paused; paused = true; $('bigMap').classList.remove('hidden'); bmDraw(); }
@@ -9731,7 +9747,7 @@ function bmDraw() {
   if (RADAR.route && RADAR.route.length > 1) { g.strokeStyle = '#d946ef'; g.lineWidth = Math.max(3, 8 * sc) ; g.lineJoin = g.lineCap = 'round'; g.beginPath(); RADAR.route.forEach(([x, z], i) => { const [a, b] = P(x, z); i ? g.lineTo(a, b) : g.moveTo(a, b); }); g.stroke(); }
   const ic = (x, z, t, sz = 18) => { const [a, b] = P(x, z); if (a < -20 || b < -20 || a > W + 20 || b > H + 20) return; g.font = Math.round(sz * d) + 'px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, a, b); };
   for (const m of MIS.marks) if (m.cool <= 0) ic(m.x, m.z, MTYPES[m.type].icon); for (const m of PLACES.list) if (!m.hidden) ic(m.x, m.z, m.T.icon, 20); for (const f of FUEL.st) ic(f.x, f.z, '⛽'); for (const a of PROP.marks) ic(a.x, a.z, a.P.kind === 'garage' ? '🅿' : '🏠');
-  if (RN.mall) ic(RN.mall.ramp.x, RN.mall.ramp.z, '🅿', 16); for (const S of RN.secrets || []) if (S.shown && !CS.secrets.includes(S.id)) ic(S.x, S.z, '🎁', 16); if (CITY.ownCar) ic(CITY.ownCar.pos.x, CITY.ownCar.pos.z, '🚗'); for (const H of BAY.pads || []) ic(H.x, H.z, '🚁', 22);
+  if (RN.mall) ic(RN.mall.ramp.x, RN.mall.ramp.z, '🅿', 16); for (const S of RN.secrets || []) if (S.shown && !CS.secrets.includes(S.id)) ic(S.x, S.z, '🎁', 16); if (CITY.ownCar) ic(CITY.ownCar.pos.x, CITY.ownCar.pos.z, '🚗'); for (const H of BAY.pads || []) ic(H.x, H.z, '🚁', 22); if (TAXI.car) ic(TAXI.car.pos.x, TAXI.car.pos.z, '🚕', 22);
   const dot = (x, z, col) => { const [a, b] = P(x, z); g.fillStyle = col; g.strokeStyle = '#fff'; g.lineWidth = 2 * d; g.beginPath(); g.arc(a, b, 8 * d, 0, 7); g.fill(); g.stroke(); };
   if (MIS.target) dot(MIS.target.x, MIS.target.z, '#facc15'); if (PHONE.way) { dot(PHONE.way.x, PHONE.way.z, '#f43f5e'); const [a, b] = P(PHONE.way.x, PHONE.way.z); g.fillStyle = '#f43f5e'; g.beginPath(); g.moveTo(a - 7 * d, b - 10 * d); g.lineTo(a + 7 * d, b - 10 * d); g.lineTo(a, b - 26 * d); g.closePath(); g.fill(); }
   const me = FOOT.on ? { x: FOOT.x, z: FOOT.z, h: FOOT.h } : { x: player.pos.x, z: player.pos.z, h: player.h }, [ax, ay] = P(me.x, me.z);
@@ -9810,7 +9826,7 @@ function mainlandBuild() {
     const tp = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 3.4, 34, 14), conc); tp.position.y = 17; tp.castShadow = true; tw.add(tp);
     const cab = new THREE.Mesh(new THREE.CylinderGeometry(6, 4.5, 5, 10), new THREE.MeshStandardMaterial({ color: 0x7dd3fc, emissive: 0x0c4a6e, emissiveIntensity: .6, metalness: .4, roughness: .15 })); cab.position.y = 36.5; tw.add(cab);
     const rf = new THREE.Mesh(new THREE.CylinderGeometry(6.6, 6.6, .8, 10), conc); rf.position.y = 39.4; tw.add(rf);
-    const pad = { x: A.pad[0], z: A.pad[1], a: M.toC }; BAY.pads = BAY.pads || []; BAY.pads.push(pad);
+    const pad = { x: A.pad[0], z: A.pad[1], a: M.toC, land: true }; BAY.pads = BAY.pads || []; BAY.pads.push(pad);
     const pm2 = new THREE.Mesh(new THREE.CircleGeometry(7, 32).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: canvasTex(128, 128, (g, w, h) => { g.fillStyle = '#334155'; g.beginPath(); g.arc(64, 64, 63, 0, 7); g.fill(); g.strokeStyle = '#facc15'; g.lineWidth = 6; g.beginPath(); g.arc(64, 64, 52, 0, 7); g.stroke(); g.fillStyle = '#fff'; g.font = '900 64px Arial'; g.textAlign = 'center'; g.fillText('H', 64, 86); }), roughness: .8 })); pm2.position.set(pad.x, .05, pad.z); scene.add(pm2); }
   // farm silos
   if (RN.silos.length) { const sg = mergeGeometries([new THREE.CylinderGeometry(3, 3, 1, 14).translate(0, .5, 0), new THREE.SphereGeometry(3, 14, 6, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, .6, 1).translate(0, 1, 0)].map(g => g.index ? g.toNonIndexed() : g));
