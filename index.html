@@ -444,13 +444,13 @@ body.hasPhone.citymode #phoneBtn{display:flex}
 .dlgWho{font:900 15px system-ui;letter-spacing:.5px;margin-bottom:4px}.dlgWho small{font-weight:600;opacity:.6}.dlgTx{font:500 16px/1.45 system-ui;min-height:44px}.dlgNext{text-align:right;font-size:11px;opacity:.5;margin-top:4px}
 .dlgCh{display:flex;flex-direction:column;gap:8px;margin-top:6px}.dlgBtn{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);color:#fff;border-radius:12px;padding:11px 14px;font:700 15px system-ui;text-align:left;cursor:pointer}.dlgBtn:active{background:rgba(253,230,138,.25)}
 #cineBars i{position:fixed;left:0;right:0;height:0;background:#000;z-index:57;transition:height .5s}#cineBars i:first-child{top:0}#cineBars i:last-child{bottom:0}
-body.cine #cineBars i{height:9vh}body.cine #touch,body.cine #hud,body.cine #tAct,body.cine #phoneBtn,body.cine #gps,body.cine #mis,body.cine #stars{opacity:0;pointer-events:none}
+body.cine #cineBars i{height:9vh}body.cine #touch,body.cine #hud,body.cine #tAct,body.cine #phoneBtn,body.cine #gps,body.cine #mis,body.cine #stars,body.cine #map,body.cine #joy,body.cine .fb{opacity:0!important;pointer-events:none!important}
 /* on foot */
 #tAct{position:fixed;right:calc(env(safe-area-inset-right) + 150px);bottom:calc(env(safe-area-inset-bottom) + 178px);z-index:40;padding:11px 16px;border-radius:14px;background:linear-gradient(135deg,#fde68a,#f59e0b);color:#1c1300;font:900 14px system-ui;letter-spacing:.5px;box-shadow:0 6px 20px rgba(0,0,0,.45);cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:manipulation;animation:tActIn .2s ease-out}
 #tAct:active{transform:scale(.94)}#tAct kbd{font:800 11px system-ui;background:rgba(0,0,0,.18);border-radius:5px;padding:2px 6px;margin-left:6px}
 @keyframes tActIn{from{opacity:0;transform:translateY(8px)}}
 @media (pointer:fine){#tAct{right:50%;transform:translateX(50%);bottom:110px}#tAct:active{transform:translateX(50%) scale(.95)}}
-#footFade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:60;transition:opacity .22s}#footFade.on{opacity:1}
+#cutCap{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(9vh + 10px);z-index:58;color:#fff;font:600 15px/1.35 system-ui;text-align:center;text-shadow:0 2px 3px #000,0 0 10px #000;max-width:86vw;pointer-events:none}#cutCap.hidden{display:none}#cutCap b{color:#fde047}#cutCap button{pointer-events:auto;margin-left:10px;border:0;border-radius:10px;padding:6px 12px;font:800 13px system-ui;background:rgba(255,255,255,.18);color:#fff;cursor:pointer}#footFade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:60;transition:opacity .22s}#footFade.on{opacity:1}
 #footStamW{display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 14px);width:160px;height:7px;border-radius:9px;background:rgba(0,0,0,.45);overflow:hidden;z-index:30}
 #footStam{height:100%;width:100%;background:linear-gradient(90deg,#22c55e,#a3e635);transition:width .2s}
 body.foot #footStamW{display:block}body.foot #speedo,body.foot #nitroWrap,body.foot #nbar,body.foot #gear,body.foot #dmgW{opacity:0;pointer-events:none}
@@ -705,7 +705,7 @@ body.cityheli #tN,body.cityheli #tD{display:none!important}
 </div>
 <div class="ib hidden" id="bPause">⏸</div><div class="ib hidden" id="bCam">🎥</div><div class="ib hidden" id="bReset">↺</div>
 <div class="ib hidden" id="bZin">＋</div><div class="ib hidden" id="bZout">－</div>
-<div id="airHint" class="hidden"></div><div id="tAct" class="hidden"></div><div id="footHpW"><div id="footHp"></div></div><div id="hunger"></div><div id="wasted"><b>В БОЛЬНИЦЕ</b></div><div id="stars"></div><div id="bustW"><div id="bustBar"></div></div><div id="mis" class="hidden"></div><div id="gps" class="hidden"><i>➤</i><span></span></div><div id="clock" class="hidden"></div><div id="district"></div><div id="dlg" class="hidden"></div><div id="cineBars"><i></i><i></i></div><div id="phoneBtn">📱</div><div id="radioBtn">🌆</div><div id="phone" class="hidden"><div class="phFrame"><div id="phoneScr"></div><div id="phClose">━━━</div></div></div><div id="fuelW"><span>⛽</span><div><i id="fuelBar"></i></div></div><div id="footFade"></div><div id="shopMenu" class="hidden"></div><div id="footStamW"><div id="footStam"></div></div><div id="reticle"></div>
+<div id="airHint" class="hidden"></div><div id="tAct" class="hidden"></div><div id="footHpW"><div id="footHp"></div></div><div id="hunger"></div><div id="wasted"><b>В БОЛЬНИЦЕ</b></div><div id="stars"></div><div id="bustW"><div id="bustBar"></div></div><div id="mis" class="hidden"></div><div id="gps" class="hidden"><i>➤</i><span></span></div><div id="clock" class="hidden"></div><div id="district"></div><div id="dlg" class="hidden"></div><div id="cineBars"><i></i><i></i></div><div id="cutCap" class="hidden"></div><div id="phoneBtn">📱</div><div id="radioBtn">🌆</div><div id="phone" class="hidden"><div class="phFrame"><div id="phoneScr"></div><div id="phClose">━━━</div></div></div><div id="fuelW"><span>⛽</span><div><i id="fuelBar"></i></div></div><div id="footFade"></div><div id="shopMenu" class="hidden"></div><div id="footStamW"><div id="footStam"></div></div><div id="reticle"></div>
 <div id="keyHint" class="hidden"><span><kbd>W</kbd><kbd>↑</kbd> газ</span><span><kbd>S</kbd><kbd>↓</kbd> тормоз</span><span><kbd>A</kbd><kbd>D</kbd> руль</span><span><kbd>Space</kbd> дрифт</span><span><kbd>Shift</kbd><kbd>Q</kbd> нитро</span><span><kbd>C</kbd> камера</span><span><kbd>R</kbd> на трассу</span><span><kbd>H</kbd> сигнал</span><span><kbd>Esc</kbd> пауза</span></div>
 <div id="err" class="hidden"></div>
 </div>
@@ -992,7 +992,7 @@ BRIDGES.forEach((b, k) => {
     for (let m = 0; m < 3; m++) { const j = i + m * 11; PICKUPS.push({ i: j, lat, x: PX[j] + NX[j] * lat, z: PZ[j] + NZ[j] * lat, t: 0 }); }
   }
 }
-if (TRK.clean) { RAMPS.length = 0; PICKUPS.length = 0; BOOSTS.length = 0; RAVINES.length = 0; CUTS.length = 0; }
+if (TRK.clean || TRK.open) { RAMPS.length = 0; PICKUPS.length = 0; BOOSTS.length = 0; RAVINES.length = 0; CUTS.length = 0; }
 if (TRK.sprint) {
   const bad = i => i > SPR_FIN - 30 || i < SPR_START + 25;
   for (let k = RAMPS.length - 1; k >= 0; k--) if (bad(RAMPS[k].i0) || (RAMPS[k].type === 'cut' && bad(CUTS[RAMPS[k].cut].j))) RAMPS.splice(k, 1);
@@ -2062,7 +2062,7 @@ function vehFootAction() {
   const md = MODEL[best.cfg.model], nm = md.veh ? VNAME[md.veh] : 'МАШИНУ';
   return ['🔓 УГНАТЬ ' + nm, () => {
     const c = best, k = CITY.traffic.indexOf(c); if (k >= 0) CITY.traffic.splice(k, 1); const j = npcs.indexOf(c); if (j >= 0) npcs.splice(j, 1);
-    c.gone = true; stealCar(c);
+    c.gone = true; stealCar(c, false, 'pull');
     if (nearCop(player.pos.x, player.pos.z, 120)) crime(2, 'Угон на глазах у полиции'); else { crime(1, 'Угон'); flash('🔓 Водитель в ужасе выскочил. ' + nm.charAt(0) + nm.slice(1).toLowerCase() + ' твой', 2); }
     if (typeof EV !== 'undefined') EV.emit('property', { kind: 'carjack', model: c.cfg.model });
   }];
@@ -2109,7 +2109,7 @@ function vehPlacesSetup() {
 }
 function vehPlaceAction() {
   if (!FOOT.on || FOOT.inside) return null;
-  for (const m of PLACES.list) if (Math.hypot(FOOT.x - m.x, FOOT.z - m.z) < 6) return [m.T.icon + ' ВОЙТИ: ' + m.T.name.toUpperCase(), () => { const T = placeTypes()[m.T.id]; shopEnter({ type: T, dx: m.x, dz: m.z, nx: 1, nz: 0, h: Math.PI / 2 }); }];
+  for (const m of PLACES.list) if (Math.hypot(FOOT.x - m.x, FOOT.z - m.z) < 6) return [m.T.icon + ' ВОЙТИ: ' + m.T.name.toUpperCase(), () => { const T = placeTypes()[m.T.id]; const q = rnNearest(m.x, m.z, 80), l = q ? Math.hypot(q.x - m.x, q.z - m.z) || 1 : 1, nx = q ? (q.x - m.x) / l : 1, nz = q ? (q.z - m.z) / l : 0; shopEnter({ type: T, dx: m.x, dz: m.z, nx, nz, h: Math.atan2(nx, nz), place: 1 }); }];
   return null;
 }
 function gymRoom(S, std, box) {
@@ -2135,8 +2135,8 @@ function policeRoom(S, std, box) {
   // holding cell in the back left corner
   const bars = std(0x9ca3af, .3, .9), cx0 = -W / 2, cx1 = -4.1, cz0 = -D / 2, cz1 = -1.6;
   for (let z = cz0 + .2; z <= cz1; z += .22) { const b = new THREE.Mesh(new THREE.CylinderGeometry(.025, .025, 3.2, 6), bars); b.position.set(cx1, 1.6, z); S.add(b); }
-  for (let x = cx0 + .2; x <= cx1; x += .22) { const b = new THREE.Mesh(new THREE.CylinderGeometry(.025, .025, 3.2, 6), bars); b.position.set(x, 1.6, cz1); S.add(b); }
-  INT.solids.push(['box', (cx0 + cx1) / 2, (cz0 + cz1) / 2, (cx1 - cx0) / 2 + .2, (cz1 - cz0) / 2 + .2]); box(2.4, .4, .5, std(0x4b5563, .8), -5.6, .2, -4.6);
+  for (let x = cx0 + .2; x <= cx1; x += .22) { if (x > -6.25 && x < -5.15) continue; const b = new THREE.Mesh(new THREE.CylinderGeometry(.025, .025, 3.2, 6), bars); b.position.set(x, 1.6, cz1); S.add(b); }
+  INT.solids.push(['box', cx1, (cz0 + cz1) / 2, .14, (cz1 - cz0) / 2 + .1], ['box', (cx0 - 6.2) / 2, cz1, (-6.2 - cx0) / 2 + .05, .14], ['box', (-5.2 + cx1) / 2, cz1, (cx1 + 5.2) / 2 + .05, .14]); kpzBuild(S, std, W, D); box(2.4, .4, .5, std(0x4b5563, .8), -5.6, .2, -4.6);
   // wanted board with your face if you are wanted
   const st = (CITY && CITY.stars) || 0, wb = new THREE.Mesh(new THREE.PlaneGeometry(3, 1.8), new THREE.MeshBasicMaterial({ map: canvasTex(512, 300, (c, w, h) => { c.fillStyle = '#d6c7a1'; c.fillRect(0, 0, w, h); for (let k = 0; k < 3; k++) { const x = 20 + k * 165; c.fillStyle = '#f5efe0'; c.fillRect(x, 30, 145, 240); c.fillStyle = '#111'; c.font = '900 22px Arial'; c.textAlign = 'center'; c.fillText('РОЗЫСК', x + 72, 62); c.fillStyle = k === 1 && st ? '#7f1d1d' : '#555'; c.beginPath(); c.arc(x + 72, 140, 42, 0, 7); c.fill(); c.fillRect(x + 30, 180, 84, 50); c.fillStyle = '#b91c1c'; c.font = '900 26px Arial'; c.fillText(k === 1 && st ? '★'.repeat(st) : '★', x + 72, 258); } }), toneMapped: false }));
   wb.position.set(W / 2 - .02, 2.2, -1.5); wb.rotation.y = -Math.PI / 2; S.add(wb);
@@ -5620,6 +5620,7 @@ function frame(now) {
 }
 let frameN = 0, timeScale = 1;
 function render() {
+  if (typeof CUT === 'object' && CUT && CUT.cam && state === 'race') { camera.position.copy(CUT.cam.p); camera.lookAt(CUT.cam.l); if (camera.fov !== 58 || camera.near !== .1) { camera.fov = 58; camera.near = .1; } camera.updateProjectionMatrix(); }
   if (window.__camOv && state === 'race') { const o = window.__camOv; camera.position.set(o[0], o[1], o[2]); camera.lookAt(o[3], o[4], o[5]); if (camera.far < 3000) { camera.far = 3000; camera.updateProjectionMatrix(); } if (o[6]) { for (const c of CHUNKS) c.visible = true; } }
   renderer.shadowMap.needsUpdate = !isTouch || lastFps > 55 || (frameN & 1) === 0 || state !== 'race'; frameN++;
   const show = state === 'garage' || state === 'menu' || state === 'career', sc = show ? gScene : FOOT.inside && INT.scene ? INT.scene : scene, cm = show ? gCam : camera;
@@ -7379,12 +7380,12 @@ function footEnter(now) {
 }
 function footReset() { if (FOOT.mark) FOOT.mark.visible = false; FOOT.park = null; if (FOOT.on) { FOOT.on = false; FOOT.inside = false; if (FOOT.H && FOOT.H.g.parent) FOOT.H.g.parent.remove(FOOT.H.g); footUI(false); } shopMenu(false); const b = $('tAct'); if (b) b.classList.add('hidden'); FOOT.label = ''; }
 function fadeTo(fn) { const f = $('footFade'); f.style.transition = 'none'; f.classList.add('on'); fn(); setTimeout(() => { f.style.transition = ''; f.classList.remove('on'); }, 90); }
-function shopEnter(s) {
-  fadeTo(() => { buildInterior(s.type); FOOT.shop = s; FOOT.inside = true; Object.assign(FOOT, { x: 0, z: INT.D / 2 - 1.4, y: 0, vy: 0, h: Math.PI, v: 0, camYaw: Math.PI }); FOOT.cam.set(0, 2.2, INT.D / 2 - .4); INT.scene.add(FOOT.H.g); if (INT.elev && !NODE_TEST) liftStart('arrive'); if (audio && audio.master.gain.value > 0) audio.master.gain.value = .18; flash(s.type.kind === 'home' ? '🏠 Дома. Кровать — отдых и сохранение, шкаф — одежда' : s.type.kind === 'garage' ? '🅿 Твой гараж: подойди к машине, чтобы выехать' : s.type.icon + ' ' + s.type.name + ' — подойди к стойке', 2); });
+function shopEnter(s, raw) {
+  (raw ? f => f() : f => doorCut('in', s, f))(() => { buildInterior(s.type); FOOT.shop = s; FOOT.inside = true; Object.assign(FOOT, { x: 0, z: INT.D / 2 - 1.4, y: 0, vy: 0, h: Math.PI, v: 0, camYaw: Math.PI }); FOOT.cam.set(0, 2.2, INT.D / 2 - .4); INT.scene.add(FOOT.H.g); if (INT.elev && !NODE_TEST) liftStart('arrive'); if (audio && audio.master.gain.value > 0) audio.master.gain.value = .18; flash(s.type.kind === 'home' ? '🏠 Дома. Кровать — отдых и сохранение, шкаф — одежда' : s.type.kind === 'garage' ? '🅿 Твой гараж: подойди к машине, чтобы выехать' : s.type.icon + ' ' + s.type.name + ' — подойди к стойке', 2); });
 }
 function shopLeave() {
   const s = FOOT.shop; shopMenu(false);
-  fadeTo(() => { FOOT.inside = false; scene.add(FOOT.H.g); Object.assign(FOOT, { x: s.dx + s.nx * .6, z: s.dz + s.nz * .6, y: 0, vy: 0, h: s.h, v: 0, camYaw: s.h, shop: null }); FOOT.cam.set(FOOT.x - Math.sin(s.h) * 4, 2.3, FOOT.z - Math.cos(s.h) * 4); if (audio && audio.master.gain.value > 0) audio.master.gain.value = .5; });
+  doorCut('out', s, () => { FOOT.inside = false; scene.add(FOOT.H.g); Object.assign(FOOT, { x: s.dx + s.nx * .6, z: s.dz + s.nz * .6, y: 0, vy: 0, h: s.h, v: 0, camYaw: s.h, shop: null }); FOOT.cam.set(FOOT.x - Math.sin(s.h) * 4, 2.3, FOOT.z - Math.cos(s.h) * 4); if (audio && audio.master.gain.value > 0) audio.master.gain.value = .5; });
 }
 const shopPrice = it => Math.round((typeof it[1] === 'function' ? it[1]() : it[1]) * (CITY && CITY.on && settings.mode === 'free' && FOOT.shop ? districtAt(FOOT.shop.dx, FOOT.shop.dz).price * (typeof distPriceK === 'function' ? distPriceK(FOOT.shop.dx, FOOT.shop.dz) : 1) : 1) / 5) * 5;
 function shopMenu(on) {
@@ -7451,7 +7452,7 @@ function footTick(dt) {
       FOOT.h += wrapA(tgt - FOOT.h) * (1 - Math.exp(-dt * 12)); steerIn = 0; fwd = 1;
     }
     const grounded = FOOT.y <= FOOT.gy + .01;
-    if (FOOT.anim) { if (FOOT.anim.type === 'lift') liftTick(dt); else carAnimTick(dt); }
+    if (FOOT.anim) { if (FOOT.anim.type === 'lift') liftTick(dt); else if (FOOT.anim.type === 'cut') cutFootTick(dt); else carAnimTick(dt); }
     else if (FOOT.down > 0) { FOOT.down -= dt; FOOT.v *= Math.exp(-dt * 4); }
     else {
       FOOT.h -= steerIn * (2.6 - Math.min(1, Math.abs(FOOT.v) / 6) * .9) * dt;
@@ -7571,6 +7572,7 @@ function carAnimTick(dt) {
     if (t > .2 && t < .6 && !A.two) { H.legs[0].hip.rotation.x = -1.1 * (1 - sm((t - .2) / .4)); H.legs[1].hip.rotation.x = -1.3 * (1 - sm((t - .3) / .4)); }
     if (t > 1.25) { FOOT.anim = null; FOOT.y = 0; if (audio && !A.two && !A.big) noiseBurst(.12, 400, 120, .14, 1.5, 'lowpass'); }
   } else {
+    if (A.pre && jackTick(A, dt)) { if (D) { } return; }
     // walk to the door · door opens · get in · door shuts · drive
     const k0 = sm(t / .45); FOOT.x = lerp(A.from.x, A.side.x, k0); FOOT.z = lerp(A.from.z, A.side.z, k0);
     if (t < .45) { FOOT.h = Math.atan2(A.side.x - A.from.x, A.side.z - A.from.z) || FOOT.h; animHuman(H, t * 9, .7, timeAcc, false); }
@@ -7822,6 +7824,7 @@ function starsHUD() { const el = $('stars'); if (!el) return; el.innerHTML = [1,
 function clearStars(msg) { if (CITY.stars && msg && /ОТОРВАЛСЯ/.test(msg)) EV.emit('escaped', { stars: CITY.stars }); CITY.stars = 0; CITY.evT = 0; CITY.chaseT = 0; for (const c of CITY.cops) c.leave = 1; for (const b of CITY.blocks) b.t = 0; starsHUD(); if (msg) { flash(msg, 2.2); feed(msg, 'gold'); } if (audio && audio.siren) sirenSet(0); }
 function busted() {
   const fine = SAVE.unlimited ? 0 : Math.min(5000, Math.max(300, Math.round(SAVE.coins * .1)));
+  if (typeof arrestOK === 'function' && arrestOK()) { if (MIS.on) missionFail('Тебя арестовали'); clearStars(); for (const c of CITY.cops) c.leave = 2; CITY.bustT = 0; if (arrestStart(fine)) return; }
   if (!SAVE.unlimited) { SAVE.coins = Math.max(0, SAVE.coins - fine); saveSave(); try { updateCoins(); } catch (_) { } }
   showMsg('🚔', 'АРЕСТОВАН' + (fine ? ' · штраф ' + fine + ' 💰' : '')); setTimeout(() => { if ($('msg').textContent === '🚔') showMsg(''); }, 2600);
   vib([80, 60, 200]); if (audio) boomSnd(.3); if (MIS.on) missionFail('Тебя арестовали'); EV.emit('busted', { fine });
@@ -8088,7 +8091,7 @@ function startStreetRace(m, online) {
   const g = gateMesh('cp'); g.position.set(PX[fin], 0, PZ[fin]); g.rotation.y = Math.atan2(TX[fin], TZ[fin]); scene.add(g); MIS.fin = g; setDest(PX[fin], PZ[fin], MTYPES.race.col);
   for (const c of MIS.racers.concat([p])) { c.distR = 0; c.lastI = i0; }
 }
-function stealCar(c, fromParked) {
+function stealCar(c, fromParked, jack) {
   if (!c) return;
   // you leave your own car where it is and drive the stolen one
   const own = { model: player.cfg.model, tune: player.cfg.tune, x: player.pos.x, z: player.pos.z, h: player.h, dmg: player.dmg || 0 };
@@ -8100,6 +8103,7 @@ function stealCar(c, fromParked) {
     const prop = new Car({ model: own.model, tune: own.tune }, 'Твоя машина', false); placeCarAt(prop, own.x, own.z, own.h); prop.hold = true; prop.grid = true; prop.free = true; if (prop.driver) prop.driver.visible = false; updateCarVisual(prop, 0); CITY.ownCar = prop; npcs.push(prop); prop.ownProp = true;
   }
   if (c.root) { scene.remove(c.root); c.dispose(); }
+  if (jack && FOOT.on && FOOT.H && !NODE_TEST && !FOOT.anim) { FOOT.park = null; carAnimStart('enter'); jackStart(jack); setEngineVoice(); return; }
   FOOT.on = false; FOOT.inside = false; if (FOOT.H && FOOT.H.g.parent) FOOT.H.g.parent.remove(FOOT.H.g); footUI(false); if (FOOT.mark) FOOT.mark.visible = false; FOOT.park = null;
   snapCamera(); setEngineVoice();
 }
@@ -8121,14 +8125,14 @@ function cityAction() {
   if (FOOT.on && !FOOT.inside) {
     if (CITY.ownCar && Math.hypot(FOOT.x - CITY.ownCar.pos.x, FOOT.z - CITY.ownCar.pos.z) < 3.6) return ['🚗 СЕСТЬ В СВОЮ МАШИНУ', takeOwnCar];
     if (MIS.on && MIS.type === 'theft' && MIS.stage === 'find' && MIS.thiefCar && Math.hypot(FOOT.x - MIS.thiefCar.pos.x, FOOT.z - MIS.thiefCar.pos.z) < 3.6)
-      return ['🔓 УГНАТЬ ' + MIS.thiefCar.name.toUpperCase(), () => { const c = MIS.thiefCar; if (!c) return; MIS.thiefCar = null; stealCar(c); crime(2, 'Угон'); MIS.stage = 'deliver'; const q = streetPoint(player.pos.x, player.pos.z, 700, 1200); setDest(q.x, q.z, MTYPES.theft.col); flash('🔓 Угнал! Сбрось хвост полиции и гони в гараж', 3); }];
+      return ['🔓 УГНАТЬ ' + MIS.thiefCar.name.toUpperCase(), () => { const c = MIS.thiefCar; if (!c) return; MIS.thiefCar = null; stealCar(c, false, 'break'); crime(2, 'Угон'); MIS.stage = 'deliver'; const q = streetPoint(player.pos.x, player.pos.z, 700, 1200); setDest(q.x, q.z, MTYPES.theft.col); flash('🔓 Угнал! Сбрось хвост полиции и гони в гараж', 3); }];
     const vj = heliRentAction() || boatRentAction() || vehPlaceAction() || vehFootAction(); if (vj) return vj;
     const tk = pedTalkAction(); if (tk) return tk;
     let pk = null, bd = 3.4; for (const c of CITY.parked) if (!c.gone) { const d = Math.hypot(FOOT.x - c.x, FOOT.z - c.z); if (d < bd) { bd = d; pk = c; } }
     if (pk && Math.hypot(FOOT.x - p.pos.x, FOOT.z - p.pos.z) > 3.6) return ['🔓 УГНАТЬ ЭТУ МАШИНУ', () => {
       const md = CARS_ONLY.filter(m => m.style === pk.style); const mm = md[Math.floor(Math.random() * md.length)] || CARS_ONLY[0];
       pk.gone = true; if (pk.obs) for (const o of pk.obs) o.dead = 1; /* the car is gone, so is its collision */ pk.m = new THREE.Matrix4(); pk.im.getMatrixAt(pk.k, pk.m); _m4.makeScale(0, 0, 0); pk.im.setMatrixAt(pk.k, _m4); pk.im.instanceMatrix.needsUpdate = true;
-      stealCar({ model: mm.id, tune: Object.assign(defTune(mm), { color: pk.color, pattern: 'none', wing: 0, glow: 0 }), x: pk.x, z: pk.z, h: pk.h });
+      stealCar({ model: mm.id, tune: Object.assign(defTune(mm), { color: pk.color, pattern: 'none', wing: 0, glow: 0 }), x: pk.x, z: pk.z, h: pk.h }, true, 'break');
       if (nearCop(player.pos.x, player.pos.z, 120)) crime(1, 'Угон на глазах у полиции'); else flash('🔓 Машина твоя. Свою можно забрать позже — она отмечена 🚗', 2.4);
     }];
   }
@@ -8151,7 +8155,11 @@ function misTick(dt) {
   if (!tgt && FOOT.on && CITY.ownCar) tgt = { x: CITY.ownCar.pos.x, z: CITY.ownCar.pos.z };
   if (!tgt && !FOOT.on && dmgState(p).fuel < .15) { const f = nearestFuel(me.x, me.z); if (f) tgt = { x: f.x, z: f.z }; }
   const fw = $('fuelBar'); if (fw) fw.style.width = (dmgState(p).fuel * 100).toFixed(0) + '%';
-  if (tgt) { gps.classList.remove('hidden'); const camYaw = Math.atan2(camera.getWorldDirection(tmpV).x, tmpV.z), a = Math.atan2(tgt.x - me.x, tgt.z - me.z) - camYaw; gps.firstElementChild.style.transform = `rotate(${(-a * 180 / Math.PI - 90).toFixed(0)}deg)`; const d = Math.hypot(tgt.x - me.x, tgt.z - me.z); gps.lastElementChild.textContent = d > 1000 ? (d / 1000).toFixed(1) + ' км' : Math.round(d) + ' м'; }
+  if (tgt) { gps.classList.remove('hidden'); const R = RADAR.route, last = R && R[R.length - 1], G = last && Math.hypot(last[0] - tgt.x, last[1] - tgt.z) < 40 && Math.hypot(tgt.x - me.x, tgt.z - me.z) > 45 ? gpsGuide(me, R) : null, ax = G && G.off < 60 ? G.ax : tgt.x, az = G && G.off < 60 ? G.az : tgt.z; // follow the road, not a straight line
+    const camYaw = Math.atan2(camera.getWorldDirection(tmpV).x, tmpV.z), a = Math.atan2(ax - me.x, az - me.z) - camYaw; gps.firstElementChild.style.transform = `rotate(${(-a * 180 / Math.PI - 90).toFixed(0)}deg)`;
+    const d = G && G.off < 60 ? G.rem : Math.hypot(tgt.x - me.x, tgt.z - me.z), fm = v => v > 1000 ? (v / 1000).toFixed(1) + ' км' : Math.round(v / (v > 200 ? 10 : 1)) * (v > 200 ? 10 : 1) + ' м';
+    const T = G && G.off < 60 && G.turn && G.turn.d < 600 ? (G.turn.sharp ? '↩ ' : G.turn.right ? '↱ ' : '↰ ') + (G.turn.right ? 'направо' : 'налево') + ' через ' + fm(Math.max(5, G.turn.d)) + ' · ' : '';
+    const txt = T + fm(d); if (gps.lastElementChild.textContent !== txt) gps.lastElementChild.textContent = txt; }
   else gps.classList.add('hidden');
   if (!MIS.on) { if (!RNDEV.cur) misHUD(null); return; }
   const T = MTYPES[MIS.type], atDest = MIS.target && Math.hypot(p.pos.x - MIS.target.x, p.pos.z - MIS.target.z) < 9 && Math.abs(p.vF) < 6 && !FOOT.on;
@@ -9394,7 +9402,7 @@ window.__sr.meshWho = () => { const fr = new THREE.Frustum().setFromProjectionMa
   return Object.entries(by).sort((a, b) => b[1] - a[1]).slice(0, 16); };
 Object.assign(window.__cg, { drawCityMap, storySetup, rndEvEnd, get STORY() { return STORY; } });
 window.__sr.frameInfo = (n = 10) => new Promise(res => { renderer.info.autoReset = false; renderer.info.reset(); let k = 0; const f = () => { if (++k < n) return requestAnimationFrame(f); const r = { calls: Math.round(renderer.info.render.calls / (n - 1)), tris: Math.round(renderer.info.render.triangles / (n - 1)) }; renderer.info.autoReset = true; res(r); }; requestAnimationFrame(f); });
-window.__cg.cityWaterAt = cityWaterAt; Object.defineProperty(window.__cg, "RADAR", { get: () => RADAR }); window.__cg.bmOpen = bmOpen; Object.defineProperty(window.__cg, "OBST", { get: () => OBST }); Object.defineProperty(window.__cg, "BRK", { get: () => BRK }); Object.defineProperty(window.__cg, "SHORE", { get: () => SHORE });
+window.__cg.cityWaterAt = cityWaterAt; Object.defineProperty(window.__cg, "RADAR", { get: () => RADAR }); window.__cg.bmOpen = bmOpen; Object.assign(window.__cg, { busted, shopEnter, shopLeave, stealCar, crime, gpsGuide, placeTypes }); for (const [k, f] of [["ARR", () => ARR], ["INT", () => INT], ["CUT", () => CUT], ["CITYc", () => CITY], ["cars", () => cars]]) Object.defineProperty(window.__cg, k, { get: f }); Object.defineProperty(window.__cg, "OBST", { get: () => OBST }); Object.defineProperty(window.__cg, "BRK", { get: () => BRK }); Object.defineProperty(window.__cg, "SHORE", { get: () => SHORE });
 
 window.__sr.prof = (reset) => { const o = { max: Object.fromEntries(Object.entries(PROF.max).map(([k, v]) => [k, +v.toFixed(1)])), sum: Object.fromEntries(Object.entries(PROF.sum).map(([k, v]) => [k, Math.round(v)])), texq: TEXQ.done }; if (reset) { PROF.max = {}; PROF.sum = {}; } return o; };
 window.__sr.camRight = () => { camera.updateMatrixWorld(); const e = camera.matrixWorld.elements, d = camera.getWorldDirection(new THREE.Vector3()), h = Math.atan2(d.x, d.z); return { right: [e[0], e[2]], formula: [-Math.cos(h), Math.sin(h)], fwd: [d.x, d.z] }; };
@@ -9584,7 +9592,7 @@ function gangsTick(dt) {
 function extraTick(dt) {
   if (!CITY || !CITY.on || settings.mode !== 'free' || state !== 'race') return;
   if (!XTR.built) extraBuild();
-  secretsTick(dt); gangsTick(dt);
+  secretsTick(dt); gangsTick(dt); arrestTick(dt); jackFleeTick(dt); kpzTick(dt);
   if (XTR.rampB) XTR.rampB.visible = !CITY.inPark;
   if (RN && RN.hideout) { const me = FOOT.on ? { x: FOOT.x, z: FOOT.z } : player.pos, m = PLACES.list.find(q => q.T.id === 'hideout'); if (m && m.hidden && Math.hypot(me.x - m.x, me.z - m.z) < 12) { m.hidden = false; CS.found.hideout = 1; csSave(); feed('🕵 Ты нашёл тайное убежище контрабандистов', 'gold'); } }
 }
@@ -9772,6 +9780,216 @@ function mainlandBuild() {
     const sm = new THREE.InstancedMesh(new THREE.CylinderGeometry(3, 3, 1, 14).translate(0, .5, 0), steel, RN.silos.length), sd = new THREE.InstancedMesh(new THREE.SphereGeometry(3, 14, 6, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, .6, 1), steel, RN.silos.length);
     RN.silos.forEach(([x, z, h], k) => { d.position.set(x, 0, z); d.rotation.set(0, 0, 0); d.scale.set(1, h, 1); d.updateMatrix(); sm.setMatrixAt(k, d.matrix); d.position.set(x, h, z); d.scale.set(1, 1, 1); d.updateMatrix(); sd.setMatrixAt(k, d.matrix); });
     for (const m of [sm, sd]) { m.castShadow = true; m.computeBoundingSphere(); scene.add(m); } }
+}
+/* ---- cutscenes: walking in and out of buildings, carjacking, arrest → police car → station → holding cell ---- */
+var CUT = { cam: null, fn: null, flee: [] };
+function cutOK() { return !NODE_TEST && CITY && CITY.on && settings.mode === 'free' && state === 'race'; }
+function cutCam(px, py, pz, lx, ly, lz) { const c = CUT.cam || (CUT.cam = { p: new THREE.Vector3(), l: new THREE.Vector3() }); c.p.set(px, py, pz); c.l.set(lx, ly, lz); cutCamOut(); }
+function cutCamOut() { const c = CUT.cam; window.__camOv = c ? [c.p.x, c.p.y, c.p.z, c.l.x, c.l.y, c.l.z] : null; }
+function cutCamLerp(px, py, pz, lx, ly, lz, k) { if (!CUT.cam) return cutCam(px, py, pz, lx, ly, lz); const c = CUT.cam; c.p.x += (px - c.p.x) * k; c.p.y += (py - c.p.y) * k; c.p.z += (pz - c.p.z) * k; c.l.x += (lx - c.l.x) * k; c.l.y += (ly - c.l.y) * k; c.l.z += (lz - c.l.z) * k; cutCamOut(); }
+function cine(on) { document.body.classList.toggle('cine', !!on); }
+function cutFade(on, sec = .3) { const f = $('footFade'); f.style.transition = 'opacity ' + sec + 's'; f.classList.toggle('on', !!on); }
+function cutCap(html) { const el = $('cutCap'); if (!el) return; if (!html) { el.classList.add('hidden'); el._h = ''; return; } el.classList.remove('hidden'); if (el._h !== html) { el._h = html; el.innerHTML = html; } }
+function cutEnd() { CUT.fn = null; CUT.cam = null; window.__camOv = null; cine(false); cutCap(null); if (FOOT.anim && FOOT.anim.type === 'cut') FOOT.anim = null; const f = $('footFade'); f.style.transition = ''; f.classList.remove('on'); }
+// called from the on-foot tick while FOOT.anim.type === 'cut'
+function cutFootTick(dt) { if (CUT.fn) CUT.fn(dt); else FOOT.anim = null; }
+const cutSm = x => smooth(clamp(x, 0, 1));
+function cutWalk(H, x0, z0, x1, z1, k, ph) { FOOT.x = lerp(x0, x1, k); FOOT.z = lerp(z0, z1, k); if (Math.hypot(x1 - x0, z1 - z0) > .05) FOOT.h = Math.atan2(x1 - x0, z1 - z0); animHuman(H, ph, k > 0 && k < 1 ? .8 : 0, timeAcc, false); }
+function cutPlace(H) { H.g.position.set(FOOT.x, FOOT.y, FOOT.z); H.g.rotation.set(0, FOOT.h, 0); }
+
+/* ---- doors: GTA-style — walk up, the screen fades, you walk in on the other side ---- */
+function doorCut(dir, s, act) {
+  const H = FOOT.H; if (!H || !cutOK()) { fadeTo(act); return; }
+  let nx = s.nx, nz = s.nz; if (nx == null || (Math.abs(nx) === 1 && nz === 0 && s.place)) { const q = rnNearest(s.dx, s.dz, 80); if (q) { const l = Math.hypot(q.x - s.dx, q.z - s.dz) || 1; nx = (q.x - s.dx) / l; nz = (q.z - s.dz) / l; } }
+  const sx = nz, sz = -nx, D = INT.D, from = { x: FOOT.x, z: FOOT.z }; let t = 0, done = false, lift = false;
+  FOOT.anim = { type: 'cut' }; FOOT.v = 0; cine(true); shopMenu(false);
+  CUT.fn = dt => { t += dt; const y = FOOT.gy || 0; FOOT.y = y;
+    if (dir === 'in') {
+      if (!done) { const k = cutSm(t / .85); cutWalk(H, from.x, from.z, s.dx - nx * .5, s.dz - nz * .5, k, t * 8.5); cutPlace(H);
+        cutCam(s.dx + nx * 6 + sx * 2.6, 2.4, s.dz + nz * 6 + sz * 2.6, s.dx + nx * .8, 1.3, s.dz + nz * .8); if (t > .5 && t - dt <= .5) cutFade(true, .3);
+        if (t > .85) { done = true; act(); lift = !!INT.elev; Object.assign(FOOT, { x: 0, z: D / 2 - .05, h: Math.PI, camYaw: Math.PI }); if (lift) { cutEnd(); return; } cutCam(1.7, 1.9, D / 2 - 4.4, 0, 1.15, D / 2 - .6); cutFade(false, .35); } }
+      else { const k = cutSm((t - .9) / .85); cutWalk(H, 0, D / 2 - .05, 0, D / 2 - 1.5, k, t * 8.5); FOOT.h = Math.PI; cutPlace(H); cutCam(1.7, 1.9, D / 2 - 4.4, 0, 1.15, D / 2 - .9);
+        if (t > 1.8) { FOOT.cam.set(0, 2.2, D / 2 + .1); cutEnd(); } }
+    } else {
+      if (!done) { const k = cutSm(t / .8); cutWalk(H, from.x, from.z, 0, D / 2 + .3, k, t * 8.5); cutPlace(H); cutCam(-1.8, 1.9, D / 2 - 4.6, 0, 1.2, D / 2); if (t > .45 && t - dt <= .45) cutFade(true, .3);
+        if (t > .8) { done = true; act(); Object.assign(FOOT, { x: s.dx - nx * .2, z: s.dz - nz * .2 }); cutFade(false, .35); } }
+      else { const k = cutSm((t - .85) / .9), bx = s.dx - nx * .2, bz = s.dz - nz * .2; cutWalk(H, bx, bz, s.dx + nx * 1.9, s.dz + nz * 1.9, k, t * 8.5); cutPlace(H);
+        cutCam(s.dx + nx * 6.5 - sx * 2.8, 2.3, s.dz + nz * 6.5 - sz * 2.8, s.dx + nx * 1.2, 1.2, s.dz + nz * 1.2);
+        if (t > 1.8) { FOOT.camYaw = FOOT.h = Math.atan2(nx, nz); FOOT.cam.set(FOOT.x - nx * 4, 2.3, FOOT.z - nz * 4); cutEnd(); } }
+    }
+  };
+}
+
+/* ---- carjacking: smash the window of a parked car, or drag the driver out of a stopped one ---- */
+function jackTick(A, dt) {
+  const p = player, H = FOOT.H, t = A.t, D = A.door, sm = cutSm;
+  if (t < .45) { const k0 = sm(t / .45); FOOT.x = lerp(A.from.x, A.side.x, k0); FOOT.z = lerp(A.from.z, A.side.z, k0); FOOT.h = Math.atan2(A.side.x - A.from.x, A.side.z - A.from.z) || FOOT.h; animHuman(H, t * 9, .7, timeAcc, false); }
+  else { FOOT.x = A.side.x; FOOT.z = A.side.z; FOOT.h = p.h - Math.PI / 2; animHuman(H, 0, 0, timeAcc, false); const R = H.arms[0], L = H.arms[1];
+    if (A.pre === 'break') { // wind up, elbow into the glass, reach in for the lock
+      const u = sm((t - .45) / .3), hit = sm((t - .78) / .08), back = sm((t - .95) / .2);
+      R.sh.rotation.x = -1.7 * u + 1.1 * hit - .3 * back; R.sh.rotation.z = -.5 * u; R.el.rotation.x = -1.9 * u + 1.2 * hit; H.torso.rotation.y = .35 * u - .55 * hit;
+      if (!A.hit && t > .8) { A.hit = 1; const wx = A.side.x + (A.seat.x - A.side.x) * .45, wz = A.side.z + (A.seat.z - A.side.z) * .45; for (let k = 0; k < 18; k++) spark(wx, 1.15 + Math.random() * .3, wz, (Math.random() - .5) * 5, (Math.random() - .5) * 5);
+        if (audio) { noiseBurst(.18, 6000, 2500, .22, 1, 'highpass'); setTimeout(() => noiseBurst(.25, 4000, 1800, .12, 1, 'highpass'), 70); } shake = Math.max(shake, .15); vib(20); }
+      if (t > 1.0) { L.sh.rotation.x = -1.2 * sm((t - 1.0) / .15); }
+    } else { // pull: open the door, grab, drag the driver out onto the asphalt
+      const dr = A.drv; if (D) { D.visible = true; D.rotation.y = -1.15 * sm((t - .45) / .25); }
+      const g = sm((t - .7) / .5); R.sh.rotation.x = L.sh.rotation.x = -1.3 + g * .9; R.el.rotation.x = L.el.rotation.x = -.4 - g * .6; H.torso.rotation.x = -.15 * g;
+      if (dr) { const ox = A.side.x + (A.side.x - A.seat.x) * 1.2, oz = A.side.z + (A.side.z - A.seat.z) * 1.2, k = sm((t - .75) / .55);
+        dr.g.position.set(lerp(A.seat.x, ox, k), lerp(.15, CG_PAVE, k), lerp(A.seat.z, oz, k)); dr.g.rotation.set(-1.4 * sm((t - 1.15) / .3), p.h - Math.PI / 2 * k, 0); animHuman(dr, t * 10, k > 0 && k < 1 ? .6 : 0, timeAcc, false); dr.arms[0].sh.rotation.x = dr.arms[1].sh.rotation.x = -1.6 * (1 - k); }
+    }
+  }
+  H.g.position.set(FOOT.x, FOOT.gy || 0, FOOT.z); H.g.rotation.set(0, FOOT.h, 0);
+  if (t >= A.preT) { if (A.drv) { CUT.flee.push({ H: A.drv, t: 0, x: A.drv.g.position.x, z: A.drv.g.position.z, ax: A.side.x - A.seat.x, az: A.side.z - A.seat.z }); A.drv = null; }
+    H.torso.rotation.set(0, 0, 0); A.from = { x: A.side.x, z: A.side.z }; A.t = A.pre === 'pull' ? .72 : .4; A.pre = null; }
+  return true;
+}
+function jackStart(kind) { // called right after stealCar() swapped the player's car
+  const A = FOOT.anim; if (!A || A.type !== 'enter' || A.two) return; A.pre = kind; A.preT = kind === 'pull' ? 1.55 : 1.2;
+  if (kind === 'pull') { const L = PED_LOOKS ? PED_LOOKS[Math.floor(Math.random() * PED_LOOKS.length)] : null; const dr = makeHuman(L || { skin: 0xd9a37e, shirt: 0x64748b, pants: 0x1f2937, hair: 0x2b1b12 }); dr.g.position.set(A.seat.x, .15, A.seat.z); dr.g.rotation.y = player.h; scene.add(dr.g); A.drv = dr;
+    if (audio) setTimeout(() => beep(520, .12, .08), 700); }
+}
+function jackFleeTick(dt) { // the dragged-out driver gets up and runs off
+  if (!CUT) return;
+  for (let i = CUT.flee.length - 1; i >= 0; i--) { const F = CUT.flee[i], H = F.H; F.t += dt; const l = Math.hypot(F.ax, F.az) || 1, ax = F.ax / l, az = F.az / l;
+    if (F.t < .9) { H.g.rotation.x = -1.4 * (1 - cutSm((F.t - .3) / .6)); animHuman(H, 0, 0, timeAcc, false); }
+    else { H.g.rotation.x = 0; const v = 5.5; F.x += (ax * .8 - az * .6) * v * dt; F.z += (az * .8 + ax * .6) * v * dt; H.g.position.set(F.x, CG_PAVE, F.z); H.g.rotation.y = Math.atan2(ax * .8 - az * .6, az * .8 + ax * .6); animHuman(H, F.t * 13, 1, timeAcc, false); H.arms[0].sh.rotation.x = H.arms[1].sh.rotation.x = -2.6 + Math.sin(F.t * 13) * .3; }
+    if (F.t > 5) { scene.remove(H.g); CUT.flee.splice(i, 1); } } }
+var PED_LOOKS = null;
+
+/* ---- arrest: hands up → cuffs → back seat of the police car → ride to the station → holding cell ---- */
+var ARR = { on: false };
+function arrestOK() { return cutOK() && ARR && !ARR.on && !FOOT.inside && !CITY.inPark && !(HELI.on || JET.on) && player.vehKind !== 'boat' && !player.sinkT; }
+function nearestStation(x, z) { let b = null, bd = 1e9; for (const m of PLACES.list) if (m.T.id === 'police') { const d = Math.hypot(m.x - x, m.z - z); if (d < bd) { bd = d; b = m; } } return b; }
+function arrestStart(fine) {
+  const me = FOOT.on ? { x: FOOT.x, z: FOOT.z } : player.pos, sta = nearestStation(me.x, me.z); if (!sta) return false;
+  Object.assign(ARR, { on: true, st: FOOT.on ? 'setup' : 'exit', t: 0, fine, sta, cop: null, off: null });
+  if (!FOOT.on) { player.vel.x = player.vel.z = 0; player.vF = 0; footExit(); }
+  cine(true); cutCap('🚔 <b>ПОЛИЦИЯ!</b> Руки вверх!'); if (audio) beep(660, .15, .12); vib([60, 40, 60]);
+  return true;
+}
+function copOfficer() { return makeHuman({ skin: [0xf1c27d, 0xc68642, 0xe0ac69][Math.floor(Math.random() * 3)], shirt: 0x1e3a8a, pants: 0x0f172a, hair: 0x111111, cap: 0x1e3a8a, jacket: 0x172554, shoe: 0x111111 }); }
+function arrestCuffPose(H) { for (let k = 0; k < 2; k++) { const s = k ? -1 : 1; H.arms[k].sh.rotation.x = .55; H.arms[k].sh.rotation.z = -s * .28; H.arms[k].el.rotation.x = -1.25; } }
+function arrestTick(dt) {
+  if (!ARR || !ARR.on) return; const A = ARR, H = FOOT.H; A.t += dt;
+  if (A.st === 'exit') { if (FOOT.on && !FOOT.anim) { A.st = 'setup'; A.t = 0; } else if (A.t > 4) { A.st = 'setup'; A.t = 0; FOOT.anim = null; } return; }
+  if (A.st === 'setup') { // a patrol car pulls up at the kerb, an officer gets out
+    FOOT.anim = { type: 'cut' }; CUT.fn = arrestFoot; FOOT.v = 0; CUT.cam = null;
+    const q = rnNearest(FOOT.x, FOOT.z, 60); let cx, cz, ch;
+    if (q && q.d < 40) { const P = rnPoint(q.e, q.s), off = q.e.w / 2 - 1.3, sg = ((FOOT.x - q.x) * -P.tz + (FOOT.z - q.z) * P.tx) >= 0 ? 1 : -1; cx = q.x - P.tz * off * sg; cz = q.z + P.tx * off * sg; ch = Math.atan2(P.tx, P.tz) * 1 + (sg < 0 ? Math.PI : 0); const along = 6; cx += Math.sin(ch) * along; cz += Math.cos(ch) * along; }
+    else { ch = FOOT.h + Math.PI; cx = FOOT.x + Math.sin(FOOT.h) * 7; cz = FOOT.z + Math.cos(FOOT.h) * 7; }
+    const c = gridCar('cop'); placeCarAt(c, cx, cz, ch); c.hold = true; scene.add(c.root); updateCarVisual(c, 0); A.cop = c;
+    const o = copOfficer(); A.off = o; A.ox = cx + Math.cos(ch) * 1.4; A.oz = cz - Math.sin(ch) * 1.4; o.g.position.set(A.ox, FOOT.gy || CG_PAVE, A.oz); scene.add(o.g);
+    A.st = 'approach'; A.t = 0; if (audio && audio.siren) sirenSet(.05); return; }
+  if (A.cop) { const on = Math.floor(timeAcc * 6) % 2; A.cop.lightR.visible = !!on; A.cop.lightB.visible = !on; }
+}
+function arrestFoot(dt) { // runs inside the on-foot tick: poses, walking, cameras
+  const A = ARR, H = FOOT.H, o = A.off, y = FOOT.gy || CG_PAVE; if (!A.on) { cutEnd(); return; } const t = A.t, c = A.cop;
+  if (!o && A.st !== 'drive' && A.st !== 'cell') return;
+  const mx = (FOOT.x + (A.ox || FOOT.x)) / 2, mz = (FOOT.z + A.oz) / 2, dx = A.ox - FOOT.x, dz = A.oz - FOOT.z, l = Math.hypot(dx, dz) || 1, px = -dz / l, pz = dx / l;
+  if (A.st === 'approach') { // the officer walks up, you raise your hands
+    const tx = FOOT.x + dx / l * .9, tz = FOOT.z + dz / l * .9, sp = 2.6 * dt, dd = Math.hypot(tx - A.ox, tz - A.oz);
+    if (dd > .05) { A.ox += (tx - A.ox) / dd * Math.min(sp, dd); A.oz += (tz - A.oz) / dd * Math.min(sp, dd); }
+    o.g.position.set(A.ox, y, A.oz); o.g.rotation.y = Math.atan2(FOOT.x - A.ox, FOOT.z - A.oz); animHuman(o, t * 8, dd > .1 ? .8 : 0, timeAcc, false); o.arms[1].sh.rotation.x = -1.3; o.arms[1].el.rotation.x = -.2;
+    FOOT.h = Math.atan2(dx, dz); animHuman(H, 0, 0, timeAcc, false); const up = cutSm(t / .4); for (let k = 0; k < 2; k++) { H.arms[k].sh.rotation.x = -2.9 * up; H.arms[k].sh.rotation.z = (k ? -1 : 1) * .3 * up; H.arms[k].el.rotation.x = -.35 * up; }
+    cutCamLerp(mx + px * 6.5, 2.3, mz + pz * 6.5, mx, 1.2, mz, t < .05 ? 1 : .08);
+    if (dd < .12 || t > 3.2) { A.st = 'cuff'; A.t = 0; cutCap('🔗 <b>Наручники.</b> Ты задержан'); } }
+  else if (A.st === 'cuff') { // turn around, hands behind the back, click-click
+    const k = cutSm(t / .5); FOOT.h = Math.atan2(dx, dz) + Math.PI * k; animHuman(H, 0, 0, timeAcc, false);
+    if (t < .55) for (let j = 0; j < 2; j++) { H.arms[j].sh.rotation.x = -2.9 * (1 - k) + .55 * k; H.arms[j].el.rotation.x = -.35 * (1 - k) - 1.25 * k; } else arrestCuffPose(H);
+    const bx = FOOT.x - Math.sin(FOOT.h) * .7, bz = FOOT.z - Math.cos(FOOT.h) * .7; A.ox += (bx - A.ox) * Math.min(1, dt * 5); A.oz += (bz - A.oz) * Math.min(1, dt * 5);
+    o.g.position.set(A.ox, y, A.oz); o.g.rotation.y = Math.atan2(FOOT.x - A.ox, FOOT.z - A.oz); animHuman(o, 0, 0, timeAcc, false); o.arms[0].sh.rotation.x = o.arms[1].sh.rotation.x = -1.2; o.arms[0].el.rotation.x = o.arms[1].el.rotation.x = -.6;
+    if (audio && !A.clk && t > .7) { A.clk = 1; beep(2400, .03, .12); setTimeout(() => beep(2600, .03, .12), 110); vib(15); }
+    cutCamLerp(FOOT.x + Math.sin(FOOT.h) * 2.6 + Math.cos(FOOT.h) * 1.4, 1.75, FOOT.z + Math.cos(FOOT.h) * 2.6 - Math.sin(FOOT.h) * 1.4, FOOT.x, 1.25, FOOT.z, .07);
+    if (t > 1.5) { A.st = 'walk'; A.t = 0; A.clk = 0; A.w0 = { x: FOOT.x, z: FOOT.z }; const rx = -Math.cos(c.h), rz = Math.sin(c.h); A.door = { x: c.pos.x + rx * 1.45 - Math.sin(c.h) * .55, z: c.pos.z + rz * 1.45 - Math.cos(c.h) * .55 }; cutCap('🚓 В машину'); } }
+  else if (A.st === 'walk') { // the officer escorts you to the back door
+    const d0 = Math.hypot(A.door.x - A.w0.x, A.door.z - A.w0.z), T = Math.max(.6, d0 / 1.6), k = cutSm(t / T); cutWalk(H, A.w0.x, A.w0.z, A.door.x, A.door.z, k, t * 7); arrestCuffPose(H);
+    const bx = FOOT.x - Math.sin(FOOT.h) * .75, bz = FOOT.z - Math.cos(FOOT.h) * .75; A.ox += (bx - A.ox) * Math.min(1, dt * 6); A.oz += (bz - A.oz) * Math.min(1, dt * 6);
+    o.g.position.set(A.ox, y, A.oz); o.g.rotation.y = FOOT.h; animHuman(o, t * 7, k < 1 ? .7 : 0, timeAcc, false); o.arms[0].sh.rotation.x = -1.0;
+    cutCamLerp(c.pos.x - Math.cos(c.h) * 7 + Math.sin(c.h) * 3, 2.6, c.pos.z + Math.sin(c.h) * 7 + Math.cos(c.h) * 3, FOOT.x, 1.1, FOOT.z, .05);
+    if (k >= 1 || t > 7) { A.st = 'in'; A.t = 0; } }
+  else if (A.st === 'in') { // ducks into the back seat, officer to the wheel
+    const k = cutSm(t / .6); FOOT.x = lerp(A.door.x, c.pos.x - Math.sin(c.h) * .55, k); FOOT.z = lerp(A.door.z, c.pos.z - Math.cos(c.h) * .55, k); FOOT.h = c.h + Math.PI / 2; animHuman(H, t * 6, .4, timeAcc, false); arrestCuffPose(H); H.torso.rotation.x = .5 * k;
+    if (t > .55) H.g.visible = false; const dx2 = c.pos.x + Math.cos(c.h) * 1.4 - A.ox, dz2 = c.pos.z - Math.sin(c.h) * 1.4 - A.oz, d2 = Math.hypot(dx2, dz2); if (d2 > .1) { A.ox += dx2 / d2 * Math.min(d2, 3 * dt); A.oz += dz2 / d2 * Math.min(d2, 3 * dt); } o.g.position.set(A.ox, y, A.oz); animHuman(o, t * 8, .7, timeAcc, false);
+    if (t > .9) o.g.visible = false; if (t > .7 && t - dt <= .7) cutFade(true, .45);
+    if (t > 1.25) { H.torso.rotation.x = 0; arrestDriveSetup(); } }
+  else if (A.st === 'drive') arrestDrive(dt);
+  else if (A.st === 'cell') arrestCell(dt);
+  if (H.g.visible) { H.g.position.set(FOOT.x, A.st === 'cell' ? FOOT.y : y, FOOT.z); H.g.rotation.set(0, FOOT.h, 0); }
+}
+function arrestDriveSetup() {
+  const A = ARR, S = A.sta, c = A.cop; A.st = 'drive'; A.t = 0; CUT.cam = null;
+  // the last stretch of road before the station: drive it for real so you see the city go by
+  const q = rnNearest(S.x, S.z, 120), ang = Math.random() * 6.28, st = streetPoint(S.x + Math.sin(ang) * 260, S.z + Math.cos(ang) * 260, 0, 160) || { x: S.x + 200, z: S.z };
+  let R = cityRoute(st.x, st.z, q ? q.x : S.x, q ? q.z : S.z) || []; if (R.length < 2) R = [[st.x, st.z], [S.x, S.z]];
+  const cum = [0]; for (let i = 1; i < R.length; i++) cum.push(cum[i - 1] + Math.hypot(R[i][0] - R[i - 1][0], R[i][1] - R[i - 1][1]));
+  const L = cum[cum.length - 1], len = Math.min(L, 95); A.route = R; A.cum = cum; A.s0 = L - len; A.len = len; A.dur = Math.max(3.5, len / 14);
+  if (c.root.parent !== scene) scene.add(c.root); cutFade(false, .45); cutCap('🚔 Едем в участок · ' + districtAt(S.x, S.z).name); if (audio && audio.siren) sirenSet(.06);
+}
+function routeAt(R, cum, s) { let i = 1; while (i < cum.length - 1 && cum[i] < s) i++; const k = clamp((s - cum[i - 1]) / Math.max(.01, cum[i] - cum[i - 1]), 0, 1); return { x: lerp(R[i - 1][0], R[i][0], k), z: lerp(R[i - 1][1], R[i][1], k), h: Math.atan2(R[i][0] - R[i - 1][0], R[i][1] - R[i - 1][1]) }; }
+function arrestDrive(dt) {
+  const A = ARR, c = A.cop, u = clamp(A.t / A.dur, 0, 1), e = u < .85 ? u / .85 * .92 : .92 + (1 - Math.pow(1 - (u - .85) / .15, 2)) * .08, P = routeAt(A.route, A.cum, A.s0 + A.len * e);
+  const lane = 2.2; c.pos.x = P.x - Math.cos(P.h) * lane; c.pos.z = P.z + Math.sin(P.h) * lane; // right-hand lane
+  c.h += wrapA(P.h - c.h) * Math.min(1, dt * 6); if (A.t < .05) c.h = P.h; c.vF = 0; c.vel.x = c.vel.z = 0; updateCarVisual(c, dt);
+  FOOT.x = c.pos.x; FOOT.z = c.pos.z;
+  const fx = Math.sin(c.h), fz = Math.cos(c.h), side = A.t < A.dur * .55 ? 1 : -1;
+  if (A.t < A.dur * .55) cutCamLerp(c.pos.x - fx * 9 + Math.cos(c.h) * 3, 4.2, c.pos.z - fz * 9 - Math.sin(c.h) * 3, c.pos.x + fx * 4, 1.2, c.pos.z + fz * 4, A.t < .05 ? 1 : .1);
+  else { const S = A.sta; cutCamLerp(S.x + (c.pos.x - S.x) * .35 + 7, 3, S.z + (c.pos.z - S.z) * .35 + 7, c.pos.x, 1.1, c.pos.z, .06); }
+  if (A.t > A.dur && !A.fo) { A.fo = 1; cutFade(true, .4); }
+  if (A.t > A.dur + .45) arrestCellSetup();
+}
+function arrestCellSetup() {
+  const A = ARR, S = A.sta, H = FOOT.H; A.st = 'cell'; A.t = 0; A.fo = 0; CUT.cam = null; if (audio && audio.siren) sirenSet(0);
+  // your car is towed to the lot next to the station
+  const q = rnNearest(S.x, S.z, 120); if (q) { const P = rnPoint(q.e, q.s), off = q.e.w / 2 - 1.2; let x = q.x - P.tz * off, z = q.z + P.tx * off; if (Math.hypot(x - S.x, z - S.z) > Math.hypot(q.x + P.tz * off - S.x, q.z - P.tx * off - S.z)) { x = q.x + P.tz * off; z = q.z - P.tx * off; } x += P.tx * 7; z += P.tz * 7; placeCarAt(player, x, z, Math.atan2(P.tx, P.tz)); player.vel.x = player.vel.z = 0; player.vF = 0; FOOT.park = { x, z, h: player.h }; }
+  for (const o of [A.off]) if (o) scene.remove(o.g); if (A.cop) { scene.remove(A.cop.root); A.cop.dispose(); A.cop = null; } A.off = null;
+  const T = placeTypes().police, nx = q ? (q.x - S.x) / (Math.hypot(q.x - S.x, q.z - S.z) || 1) : 1, nz = q ? (q.z - S.z) / (Math.hypot(q.x - S.x, q.z - S.z) || 1) : 0;
+  shopEnter({ type: T, dx: S.x, dz: S.z, nx, nz, h: Math.atan2(nx, nz), place: 1 }, true);
+  H.g.visible = true; Object.assign(FOOT, { x: -5.6, z: -4.25, y: 0, h: 0, camYaw: 0 }); if (INT.kpz) INT.kpz.lock = 1;
+  const fine = A.fine; if (!SAVE.unlimited) { SAVE.coins = Math.max(0, SAVE.coins - fine); saveSave(); try { updateCoins(); } catch (_) { } }
+  cutFade(false, .5); A.jail = 10; A.capT = 0;
+  if (audio) { noiseBurst(.25, 900, 200, .3, 1, 'lowpass'); setTimeout(() => beep(180, .2, .1), 200); }
+  EV.emit('busted', { fine }); feed('🚔 Арестован' + (fine ? ' · штраф ' + fine + ' 💰' : ''), 'red');
+}
+function arrestCell(dt) {
+  const A = ARR, H = FOOT.H; A.jail -= dt;
+  // sitting on the bunk
+  animHuman(H, 0, 0, timeAcc, false); H.hips.position.y = .58; for (const L of H.legs) { L.hip.rotation.x = -1.45; L.knee.rotation.x = 1.5; } for (let k = 0; k < 2; k++) { H.arms[k].sh.rotation.x = -.5; H.arms[k].el.rotation.x = -1.1; } H.torso.rotation.x = .25; H.head.rotation.x = .25 + Math.sin(timeAcc * .7) * .05;
+  cutCamLerp(-2.9, 2.2, .9, -5.6, .85, -4.2, A.t < .05 ? 1 : .05);
+  const s = Math.max(0, Math.ceil(A.jail));
+  cutCap(`🔒 <b>КПЗ</b> · ${A.fine ? 'штраф ' + A.fine.toLocaleString('ru-RU') + ' 💰 · ' : ''}выпустят через 0:${String(s).padStart(2, '0')} <button id="cutSkip">⏩ Выйти</button>`);
+  if (A.jail <= 0 || A.skip) arrestRelease();
+}
+function arrestRelease() {
+  const A = ARR, H = FOOT.H; A.on = false; A.skip = 0; H.hips.position.y = .95; H.torso.rotation.x = 0; H.head.rotation.x = 0; Object.assign(FOOT, { x: -5.6, z: -2.6, h: 0, camYaw: 0 }); FOOT.cam.set(-5.6, 2.3, -5.2);
+  if (INT.kpz) INT.kpz.lock = 0; cutEnd(); if (audio) { beep(300, .1, .1); }
+  showMsg('🚔', 'СВОБОДЕН'); setTimeout(() => { if ($('msg').textContent === '🚔') showMsg(''); }, 1800);
+  flash('🚔 Свободен. Твоя машина у входа в участок', 3);
+}
+document.addEventListener('pointerdown', e => { if (e.target && e.target.id === 'cutSkip') { e.preventDefault(); e.stopPropagation(); ARR.skip = 1; } }, true);
+
+/* ---- the holding cell (КПЗ) in every police station: walk in, close the bars, or end up here after an arrest ---- */
+function kpzBuild(S, std, W, D) {
+  const bars = std(0x9ca3af, .3, .9), g = new THREE.Group(); for (let x = 0; x <= 1.0; x += .2) { const b = new THREE.Mesh(new THREE.CylinderGeometry(.03, .03, 3.2, 6), bars); b.position.set(x - .5, 1.6, 0); g.add(b); }
+  for (const y of [.15, 1.6, 3.05]) { const r = new THREE.Mesh(new THREE.BoxGeometry(1.1, .06, .06), bars); r.position.y = y; g.add(r); } const lock = new THREE.Mesh(new THREE.BoxGeometry(.14, .2, .12), std(0x374151, .4, .6)); lock.position.set(.45, 1.1, 0); g.add(lock);
+  g.position.set(-5.7, 0, -1.6); S.add(g); const solid = ['box', -5.7, -1.6, .55, .14];
+  INT.kpz = { g, solid, lock: 0, open: 1 };
+  INT.acts.push({ x: -5.7, z: -1.6, get r() { return ARR.on ? 0 : 1.2; }, get label() { return INT.kpz.lock ? '🔓 ОТКРЫТЬ РЕШЁТКУ' : FOOT.z < -1.6 ? '🔒 ЗАКРЫТЬ РЕШЁТКУ' : '🔒 ЗАЙТИ В КПЗ'; }, fn: () => { const K = INT.kpz; if (!K.lock && FOOT.z > -1.6) { FOOT.x = -5.7; FOOT.z = -2.6; FOOT.h = Math.PI; flash('🔒 Ты в КПЗ. Можно закрыть решётку изнутри — просто чтобы посидеть', 2.2); return; } K.lock = K.lock ? 0 : 1; if (audio) noiseBurst(.2, 700, 200, .2, 1, 'lowpass'); } });
+}
+function kpzTick(dt) { const K = INT.kpz; if (!K || !FOOT.inside) return; const tgt = K.lock ? 0 : 1; K.open += (tgt - K.open) * Math.min(1, dt * 5); K.g.position.x = -5.7 - K.open * .95;
+  const i = INT.solids.indexOf(K.solid); if (K.open < .5 && i < 0) INT.solids.push(K.solid); else if (K.open >= .5 && i >= 0) INT.solids.splice(i, 1); }
+
+/* ---- GPS: point along the road, not through buildings; say where the next turn is ---- */
+function gpsGuide(me, R) {
+  if (!R || R.length < 2) return null; let bi = 0, bd = 1e9, bk = 0;
+  for (let i = 1; i < R.length; i++) { const ax = R[i - 1][0], az = R[i - 1][1], bx = R[i][0], bz = R[i][1], vx = bx - ax, vz = bz - az, l2 = vx * vx + vz * vz || 1, k = clamp(((me.x - ax) * vx + (me.z - az) * vz) / l2, 0, 1), d = Math.hypot(ax + vx * k - me.x, az + vz * k - me.z); if (d < bd) { bd = d; bi = i; bk = k; } }
+  // look-ahead point 30 m along the route
+  let s = 30, i = bi, px = R[bi - 1][0] + (R[bi][0] - R[bi - 1][0]) * bk, pz = R[bi - 1][1] + (R[bi][1] - R[bi - 1][1]) * bk, ax = px, az = pz, along = 0;
+  while (i < R.length && s > 0) { const l = Math.hypot(R[i][0] - ax, R[i][1] - az); if (l >= s) { ax += (R[i][0] - ax) / l * s; az += (R[i][1] - az) / l * s; s = 0; break; } s -= l; ax = R[i][0]; az = R[i][1]; i++; }
+  // next real turn: heading change > 35° measured over ~10 m either side of a vertex
+  let turn = null, dist = Math.hypot(R[bi][0] - px, R[bi][1] - pz); const hd = (a, b) => Math.atan2(b[0] - a[0], b[1] - a[1]);
+  for (let j = bi; j < R.length - 1 && dist < 900; j++) { const h1 = hd(R[j - 1] || R[j], R[j]), h2 = hd(R[j], R[j + 1]), dh = wrapA(h2 - h1); if (Math.hypot(R[j + 1][0] - R[j][0], R[j + 1][1] - R[j][1]) > 4 && Math.abs(dh) > .6) { turn = { right: dh < 0, d: dist, sharp: Math.abs(dh) > 2.3 }; break; } dist += Math.hypot(R[j + 1][0] - R[j][0], R[j + 1][1] - R[j][1]); }
+  let rem = Math.hypot(R[bi][0] - px, R[bi][1] - pz); for (let j = bi; j < R.length - 1; j++) rem += Math.hypot(R[j + 1][0] - R[j][0], R[j + 1][1] - R[j][1]);
+  return { ax, az, turn, rem, off: bd };
 }
 </script>
 </body>
