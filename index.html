@@ -950,7 +950,17 @@ const inExit = (i, side) => OPEN || EXITS.some(e => e.side === side && idxD(i, e
 const OBST = { box: [], circ: [], grid: new Map(), cell: 40 };
 function obstAdd(kind, o) { OBST[kind].push(o); const r = kind === 'box' ? Math.hypot(o[2], o[3]) : o[2], C = OBST.cell; for (let gx = Math.floor((o[0] - r) / C); gx <= Math.floor((o[0] + r) / C); gx++) for (let gz = Math.floor((o[1] - r) / C); gz <= Math.floor((o[1] + r) / C); gz++) { const k = gx * 73856 + gz; let a = OBST.grid.get(k); if (!a) OBST.grid.set(k, a = []); a.push([kind, o]); } }
 const OFF_W = [1.25, -1.25], OFF_C = [-1.15, 1.15];
+var SHORE = null; // open city: {x, z, r, out} — the quay ring; land vehicles stay inside, boats outside
+function shoreClamp(c) {
+  if (!SHORE) return; const dx = c.pos.x - SHORE.x, dz = c.pos.z - SHORE.z, d = Math.hypot(dx, dz) || 1, nx = dx / d, nz = dz / d;
+  const boat = c.vehKind === 'boat', lim = boat ? SHORE.r + 4 : SHORE.r - 1.4, out = boat ? d < lim : d > lim;
+  if (boat && d > SHORE.out) { c.pos.x = SHORE.x + nx * SHORE.out; c.pos.z = SHORE.z + nz * SHORE.out; }
+  if (!out) return;
+  c.pos.x = SHORE.x + nx * lim; c.pos.z = SHORE.z + nz * lim; const vn = c.vel.x * nx + c.vel.z * nz, sgn = boat ? -1 : 1;
+  if (vn * sgn > 0) { c.vel.x -= nx * vn * 1.35; c.vel.z -= nz * vn * 1.35; if (Math.abs(vn) > 4) { c.evHit = Math.max(c.evHit || 0, Math.abs(vn)); c.hitP = [c.pos.x, c.pos.z, Math.abs(vn)]; } }
+}
 function collideWorld(c) { // car as two circles vs axis-aligned boxes and round posts
+  shoreClamp(c); if (c.vehKind === 'boat') return;
   const C = OBST.cell, cand = OBST.grid.get(Math.floor(c.pos.x / C) * 73856 + Math.floor(c.pos.z / C)); if (!cand) return;
   const fx = Math.sin(c.h), fz = Math.cos(c.h);
   const OFS = c.cOff || OFF_W, R = c.cR || 1.05;
@@ -1731,6 +1741,7 @@ var VEH_CFG = {
   moto: { len: 2.1, wid: .8, camK: .78, eye: [0, 1.5, .05], cOffW: [.62, -.62], cRW: .5, cOffC: [-.6, .6], cRC: .55, cLen: 1.6, trackW: .02, wheelR: .33, two: true, beams: [[0, .98, .9]], flames: [[.2, .42, -1.0]] },
   bike: { len: 1.8, wid: .6, camK: .72, eye: [0, 1.62, -.12], cOffW: [.5, -.5], cRW: .45, cOffC: [-.5, .5], cRC: .45, cLen: 1.4, trackW: .02, wheelR: .34, two: true, pedal: true, beams: [[0, 1.0, .5]], flames: [] },
   bus: { len: 11.4, wid: 2.55, camK: 2.7, eye: [-.75, 2.35, 4.9], cOffW: [4.4, 1.5, -1.5, -4.4], cRW: 1.3, cOffC: [-4.4, -1.5, 1.5, 4.4], cRC: 1.3, cLen: 6.5, trackW: 1.06, wheelR: .52, beams: [[-.95, .85, 5.75], [.95, .85, 5.75]], flames: [[.8, .4, -5.8]] },
+  boat: { len: 6.2, wid: 2.3, camK: 1.6, eye: [-.5, 2.0, -.6], cOffW: [1.6, -1.6], cRW: 1.1, cOffC: [-1.8, 0, 1.8], cRC: 1.2, cLen: 3.6, trackW: .9, wheelR: .3, boat: true, beams: [[0, 1.4, 3.0]], flames: [[0, .6, -3.3]] },
   truck: { len: 9.2, wid: 2.5, camK: 2.4, eye: [-.6, 2.5, 3.9], cOffW: [3.5, .5, -2.6], cRW: 1.3, cOffC: [-3.3, 0, 3.3], cRC: 1.3, cLen: 5.4, trackW: 1.04, wheelR: .52, beams: [[-.95, .9, 4.75], [.95, .9, 4.75]], flames: [[1.05, 2.9, 2.2]] },
 };
 var VEH_MAT = null;
@@ -1826,6 +1837,19 @@ function vehBody(car, md, t, mats, isPlayer) {
     for (const sx of [-1, 1]) { vehBox(B, car.headMat, .38, .16, .05, sx * .92, .9, L / 2 + .03); vehBox(B, car.tailMat, .18, .5, .05, sx * 1.12, 1.0, -L / 2 - .03); vehBox(B, VM.dark, .06, .32, .22, sx * 1.36, 2.35, L / 2 - .25); }
     vehBox(B, VM.grey, 1.3, .22, 2.4, 0, 3.2, -2.5); vehBox(B, mats.plate, .52, .12, .02, 0, .9, -L / 2 - .05);
     pivot(-V.trackW, V.wheelR, 3.55, 1, false, .3); pivot(V.trackW, V.wheelR, 3.55, 1, false, .3); pivot(-V.trackW, V.wheelR, -2.95, 0, false, .34); pivot(V.trackW, V.wheelR, -2.95, 0, false, .34);
+  } else if (kind === 'boat') {
+    // hull: a lathe tapered to a bow, white topsides, blue boot stripe, deck, cockpit, windscreen, outboard
+    const hullG = new THREE.LatheGeometry([[.001, 0], [.55, .05], [.95, .3], [1.12, .75], [1.15, 1.15]].map(([r, y]) => new THREE.Vector2(r, y)), 20); hullG.scale(1, 1, 2.8);
+    const pos = hullG.attributes.position; for (let k = 0; k < pos.count; k++) { const z = pos.getZ(k); if (z > 0) { const t = z / 3.1; pos.setX(k, pos.getX(k) * (1 - t * t * .85)); pos.setY(k, pos.getY(k) + t * t * .35); } } hullG.computeVertexNormals();
+    const hull = new THREE.Mesh(hullG, paint); hull.position.y = -.25; hull.castShadow = true; B.add(hull);
+    vehBox(B, VM.white, 2.0, .06, 5.2, 0, .9, -.1); vehBox(B, new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: .5 }), 2.32, .14, 5.6, 0, .55, -.2);
+    vehBox(B, new THREE.MeshStandardMaterial({ color: 0xc8a97e, roughness: .8 }), 1.7, .05, 2.6, 0, .95, -.9);
+    vehBox(B, VM.seat, 1.5, .4, .55, 0, 1.15, -1.6); vehBox(B, VM.seat, .6, .5, .5, -.4, 1.2, .2);
+    const scr = vehBox(B, mats.glass, 1.6, .5, .05, 0, 1.3, .65, -.5); vehBox(B, VM.dark, .5, .35, .45, -.4, 1.15, .55);
+    vehBox(B, VM.dark, .38, .7, .45, 0, .95, -2.95); vehBox(B, VM.grey, .14, .5, .14, 0, .4, -3.0); vehBox(B, car.tailMat, .1, .08, .05, 0, 1.25, -3.2);
+    for (const sx of [-1, 1]) vehTube(B, VM.chrome, [sx * .95, 1.25, 1.3], [sx * .5, 1.25, 2.6], .025);
+    vehBlob(B, car.headMat, .07, .05, .03, 0, 1.4, 3.0);
+    car.wheels.push(new THREE.Group()); // no wheels; keeps the wheel loop happy
   } else if (kind === 'truck') {
     const glassM = mats.glass;
     vehBox(B, paint, 2.36, 1.55, 2.0, 0, 1.55, 3.55); vehBox(B, paint, 2.3, .9, 1.7, 0, 2.75, 3.4); vehBox(B, glassM, 2.12, .75, .06, 0, 2.62, 4.31, -.12);
@@ -1848,11 +1872,12 @@ function vehPost(car) { // after the generic car parts exist: move lights, exhau
   const sx = (V.wid + .5) / 2.8, sz = (V.len + .6) / 5.6;
   car.blob.geometry = new THREE.PlaneGeometry(2.8 * sx, 5.6 * sz); car.glow.geometry = new THREE.PlaneGeometry(2.8 * sx, 5.4 * sz);
   car.wetTail.position.z = -V.len / 2 - 2.6;
-  car.mass = { moto: .45, bike: .25, bus: 4.2, truck: 3.6 }[car.vehKind]; car.dmgK = V.two ? 1.7 : .55;
+  car.mass = { moto: .45, bike: .25, bus: 4.2, truck: 3.6, boat: 1.4 }[car.vehKind]; car.dmgK = V.two ? 1.7 : .55;
   car.cOff = V.cOffW; car.cR = V.cRW; car.cOffC = V.cOffC; car.cRc = V.cRC; car.cLen = V.cLen; car.camK = V.camK; car.eye = V.eye;
 }
 function vehVisual(c, dt) { // lean for two-wheelers, pedalling
   if (!c.veh) return;
+  if (c.vehKind === 'boat') { const t = timeAcc + (c.pos.x + c.pos.z) * .05, sp = Math.abs(c.vF); c.body.position.y = -.35 + Math.sin(t * 1.7) * .06 + Math.min(.25, sp * .012); c.body.rotation.x = -Math.min(.12, sp * .006) + Math.sin(t * 1.3) * .025; c.body.rotation.z = Math.sin(t * 1.1) * .035 - clamp((c.ay || 0) * .01, -.15, .15); if (sp > 3 && Math.random() < dt * sp * .6) spark(c.pos.x - Math.sin(c.h) * 3, .2, c.pos.z - Math.cos(c.h) * 3, -c.vel.x * .2 + (Math.random() - .5) * 2, -c.vel.z * .2 + (Math.random() - .5) * 2); return; }
   if (c.veh.two) {
     const lean = c.air ? 0 : clamp(-Math.atan2(c.ay || 0, 9.8) * .95, -.85, .85);
     c.lean = lerp(c.lean || 0, lean, 1 - Math.exp(-dt * 7));
@@ -1869,8 +1894,9 @@ function vehLod(md, color) {
   const box = (w, h, l, x, y, z, c) => { const g = new THREE.BoxGeometry(w, h, l).toNonIndexed(); g.translate(x, y, z); g.deleteAttribute('uv'); const n = g.attributes.position.count, a = new Float32Array(n * 3); for (let k = 0; k < n; k++) { a[k * 3] = c.r; a[k * 3 + 1] = c.g; a[k * 3 + 2] = c.b; } g.setAttribute('color', new THREE.BufferAttribute(a, 3)); parts.push(g); };
   if (md.veh === 'bus') { box(2.5, 1.1, 11.2, 0, .97, 0, col); box(2.52, 1.15, 9.8, 0, 2.22, -.5, gl); box(2.5, .4, 11.2, 0, 3.0, 0, wh); }
   else if (md.veh === 'truck') { box(2.36, 2.6, 2.0, 0, 2.0, 3.55, col); box(2.48, 2.75, 6.2, 0, 2.3, -1.55, wh); box(1.3, .3, 8.6, 0, .72, 0, dk); }
+  else if (md.veh === 'boat') { box(2.1, .9, 5.6, 0, .45, 0, col); box(1.6, .5, .1, 0, 1.3, .6, gl); }
   else { box(.3, .45, 1.5, 0, .7, 0, col); box(.1, .5, 2.0, 0, .33, 0, dk); }
-  const R = V.wheelR; if (!V.two) for (const z of md.veh === 'bus' ? [3.55, -2.95] : [3.6, -1.7, -3.0]) for (const s of [-1, 1]) box(.34, R * 2, R * 2, s * V.trackW, R, z, dk);
+  const R = V.wheelR; if (!V.two && md.veh !== 'boat') for (const z of md.veh === 'bus' ? [3.55, -2.95] : [3.6, -1.7, -3.0]) for (const s of [-1, 1]) box(.34, R * 2, R * 2, s * V.trackW, R, z, dk);
   return VEH_LOD[key] = mergeGeometries(parts);
 }
 function vehFall(c) { // hard hit on a bike or motorbike: you fly off and land on the road
@@ -1883,7 +1909,7 @@ function vehFall(c) { // hard hit on a bike or motorbike: you fly off and land o
 }
 
 /* ---- city jobs with big vehicles, bike rental, carjacking ---- */
-var VNAME = { bus: 'АВТОБУС', truck: 'ГРУЗОВИК', moto: 'МОТОЦИКЛ', bike: 'ВЕЛОСИПЕД' };
+var VNAME = { bus: 'АВТОБУС', truck: 'ГРУЗОВИК', moto: 'МОТОЦИКЛ', bike: 'ВЕЛОСИПЕД', boat: 'КАТЕР' };
 function vehGive(model, x, z, h, color) { // a legit (job / rental) vehicle: no crime, own car stays parked
   const md = MODEL[model]; stealCar({ model, tune: Object.assign(defTune(md), { color: color != null ? color : md.def.color, pattern: 'none' }), x, z, h }); player.cfg.stolen = false; player.cfg.job = true;
 }
@@ -2080,6 +2106,52 @@ function driverMesh() {
   const m = DRIVER_V[Math.floor(Math.random() * DRIVER_V.length)].clone(); m.userData.shared = true; m.castShadow = false; return m;
 }
 
+/* ---- the embankment: a quay with a railing, open water around the city, piers with boats for hire, sailboats ---- */
+var BAY = { built: false, piers: [], sails: [] };
+function shoreSetup() {
+  if (!CITY || !CITY.on || !TRK.open) { SHORE = null; return; }
+  const G = CITY.G, r = G.R + 30; SHORE = { x: G.CX, z: G.CZ, r, out: G.R + 1500 };
+  if (BAY.built) return; BAY.built = true;
+  const water = new THREE.Mesh(new THREE.RingGeometry(r - .3, G.R + 2600, 220, 1).rotateX(-Math.PI / 2), waterMat); water.position.set(G.CX, .05, G.CZ); water.receiveShadow = true; scene.add(water);
+  const stone = new THREE.MeshStandardMaterial({ map: stoneTex, roughness: .9, side: THREE.DoubleSide });
+  const wall = new THREE.Mesh(new THREE.CylinderGeometry(r, r, .95, 320, 1, true), stone); wall.position.set(G.CX, .47, G.CZ); scene.add(wall);
+  const cap = new THREE.Mesh(new THREE.RingGeometry(r - .35, r + .05, 320).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x8a847a, roughness: .8 })); cap.position.set(G.CX, .96, G.CZ); scene.add(cap);
+  const railM = new THREE.MeshStandardMaterial({ color: 0x2b2f36, metalness: .7, roughness: .4 });
+  const rail = new THREE.Mesh(new THREE.TorusGeometry(r - .15, .045, 5, 720).rotateX(Math.PI / 2), railM); rail.position.set(G.CX, 1.85, G.CZ); scene.add(rail);
+  const nP = Math.round(Math.PI * 2 * r / 3.2), posts = new THREE.InstancedMesh(new THREE.CylinderGeometry(.04, .04, .9, 5), railM, nP), d = new THREE.Object3D();
+  for (let k = 0; k < nP; k++) { const a = k / nP * Math.PI * 2; d.position.set(G.CX + Math.sin(a) * (r - .15), 1.4, G.CZ + Math.cos(a) * (r - .15)); d.updateMatrix(); posts.setMatrixAt(k, d.matrix); }
+  posts.computeBoundingSphere(); scene.add(posts);
+  // piers: wooden decks out into the water, one per side of the city
+  const wood = new THREE.MeshStandardMaterial({ color: 0x8b6b4a, roughness: .9 }), pile = new THREE.MeshStandardMaterial({ color: 0x3f3a33, roughness: 1 });
+  for (const a of [.4, 1.65, 2.9, 4.15, 5.4]) {
+    const ux = Math.sin(a), uz = Math.cos(a), L = 34, W = 4, cx = G.CX + ux * (r + L / 2 - 2), cz = G.CZ + uz * (r + L / 2 - 2);
+    const deck = new THREE.Mesh(new THREE.BoxGeometry(W, .3, L), wood); deck.position.set(cx, .85, cz); deck.rotation.y = a; deck.receiveShadow = deck.castShadow = true; scene.add(deck);
+    for (let k = 0; k < 6; k++) for (const s of [-1, 1]) { const pl = new THREE.Mesh(new THREE.CylinderGeometry(.16, .16, 1.6, 6), pile); const t = -L / 2 + 2 + k * (L - 4) / 5; pl.position.set(cx + ux * t + uz * s * (W / 2 - .2), .3, cz + uz * t - ux * s * (W / 2 - .2)); scene.add(pl); }
+    const end = { x: G.CX + ux * (r + L - 4), z: G.CZ + uz * (r + L - 4) }, side = { x: end.x + uz * 5.5, z: end.z - ux * 5.5 };
+    const sg2 = new THREE.Mesh(new THREE.PlaneGeometry(1.6, .8), new THREE.MeshBasicMaterial({ map: canvasTex(128, 64, (c, w, h) => { c.fillStyle = '#0c4a6e'; c.fillRect(0, 0, w, h); c.fillStyle = '#fff'; c.font = '900 26px Arial'; c.textAlign = 'center'; c.fillText('⛵ ПРОКАТ', w / 2, 42); }), toneMapped: false, side: THREE.DoubleSide })); sg2.position.set(end.x, 2.6, end.z); sg2.rotation.y = a + Math.PI; scene.add(sg2);
+    const sp = new THREE.Mesh(new THREE.CylinderGeometry(.05, .05, 1.8, 5), pile); sp.position.set(end.x, 1.8, end.z); scene.add(sp);
+    BAY.piers.push({ a, ux, uz, L, W, cx, cz, end, side, root: r });
+  }
+  // sailboats far out on the bay
+  const sailM = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: .8, side: THREE.DoubleSide }), hullM = new THREE.MeshStandardMaterial({ color: 0x1e3a8a, roughness: .5 });
+  for (let k = 0; k < 7; k++) {
+    const g = new THREE.Group(); const h = new THREE.Mesh(new THREE.BoxGeometry(1.6, .6, 6), hullM); h.position.y = .2; g.add(h);
+    const mast = new THREE.Mesh(new THREE.CylinderGeometry(.05, .06, 8, 5), pile); mast.position.y = 4.3; g.add(mast);
+    const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute([0, .6, -2.2, 0, 8.1, -.1, 0, .6, 1.6], 3)); sg.computeVertexNormals(); g.add(new THREE.Mesh(sg, sailM));
+    scene.add(g); BAY.sails.push({ g, rad: r + 120 + Math.random() * 420, a: Math.random() * 6.28, w: (.004 + Math.random() * .006) * (Math.random() < .5 ? 1 : -1) });
+  }
+}
+function onPier(x, z, m = 0) { for (const P of BAY.piers) { const dx = x - P.cx, dz = z - P.cz, al = dx * P.ux + dz * P.uz, ac = dx * P.uz - dz * P.ux; if (Math.abs(al) < P.L / 2 + 1 && Math.abs(ac) < P.W / 2 - .3 + m) return P; } return null; }
+function nearPierEnd(x, z, rr) { let b = null, bd = rr; for (const P of BAY.piers) { const d = Math.min(Math.hypot(x - P.end.x, z - P.end.z), Math.hypot(x - P.side.x, z - P.side.z)); if (d < bd) { bd = d; b = P; } } return b; }
+function shoreTick(dt) {
+  for (const S of BAY.sails) { S.a += S.w * dt; const G = CITY.G; S.g.position.set(G.CX + Math.sin(S.a) * S.rad, Math.sin(timeAcc + S.a * 9) * .1, G.CZ + Math.cos(S.a) * S.rad); S.g.rotation.y = S.a + (S.w > 0 ? Math.PI / 2 : -Math.PI / 2); S.g.rotation.z = Math.sin(timeAcc * .8 + S.a) * .05; }
+  // land vehicles never leave the quay; the player on foot only onto piers
+  if (FOOT.on && !FOOT.inside && SHORE && !FOOT.anim) { const dx = FOOT.x - SHORE.x, dz = FOOT.z - SHORE.z, d = Math.hypot(dx, dz); if (d > SHORE.r - .6 && !onPier(FOOT.x, FOOT.z)) { FOOT.x = SHORE.x + dx / d * (SHORE.r - .6); FOOT.z = SHORE.z + dz / d * (SHORE.r - .6); } }
+}
+function boatRentAction() {
+  if (!FOOT.on || FOOT.inside) return null; const P = onPier(FOOT.x, FOOT.z); if (!P || Math.hypot(FOOT.x - P.end.x, FOOT.z - P.end.z) > 7) return null;
+  return ['⛵ ВЗЯТЬ КАТЕР · 150 💰', () => { if (!pay(150, 'Прокат катера')) return; vehGive('boat', P.side.x, P.side.z, P.a, [0xf8fafc, 0xfde047, 0xef4444][Math.floor(Math.random() * 3)]); flash('⛵ Катер твой. Причаливай к любому пирсу, чтобы выйти', 2.4); }];
+}
 /* ===================== GAME (three.js) ===================== */
 const $ = id => document.getElementById(id);
 const NET = { race: null, remote: new Map(), players: new Map(), conns: new Map(), showCars: [] };
@@ -3077,6 +3149,7 @@ const MODELS = [
 const VEH_EXTRA = [
   { id: 'bus', name: 'ГОРОДСКОЙ АВТОБУС', style: 3, price: 0, cls: 'C', veh: 'bus', base: { pow: 7.4, vmax: 23, grip: .52, nit: 1.0, st: .62 }, def: { color: 0x1d4ed8, wing: 0, rim: 0 }, desc: 'Длинный и тяжёлый' },
   { id: 'truck', name: 'ФУРГОН 5Т', style: 3, price: 0, cls: 'C', veh: 'truck', base: { pow: 8.2, vmax: 27, grip: .55, nit: 1.0, st: .68 }, def: { color: 0xb91c1c, wing: 0, rim: 0 }, desc: 'Грузовик с будкой: медленный, но сносит всё' },
+  { id: 'boat', name: 'КАТЕР «БРИЗ»', style: 3, price: 0, cls: 'C', veh: 'boat', base: { pow: 10, vmax: 24, grip: .42, nit: 1.1, st: .9 }, def: { color: 0xf8fafc, wing: 0, rim: 0 }, desc: 'Прогулочный катер с подвесным мотором' },
 ];
 const CARS_ONLY = MODELS.filter(m => !m.veh);
 const MODEL = Object.fromEntries(MODELS.concat(VEH_EXTRA).map(m => [m.id, m]));
@@ -4610,7 +4683,7 @@ const ENGINE = { veloce: [1, 'sawtooth'], kaze: [1.18, 'sawtooth'], iron: [.62, 
 // physically-inspired engine samples: cylinder firing pulses + exhaust resonance, synthesised once per model
 const ENG_DEF = { zephyr: { cyl: 4, rough: .3, tone: 1.3, turbo: .8 }, drift: { cyl: 6, rough: .25, tone: 1.05, turbo: .5 }, kite: { cyl: 4, rough: .2, tone: 1.15, turbo: 0 }, rhino: { cyl: 6, rough: .45, tone: .8, turbo: .7 }, baron: { cyl: 8, rough: .6, tone: .68, turbo: 0 }, storm: { cyl: 4, rough: .32, tone: 1.08, turbo: 1 }, mako: { cyl: 8, rough: .3, tone: .9, turbo: 0 }, bolt: { cyl: 0 }, titan: { cyl: 12, rough: .14, tone: 1.2, turbo: 0 }, phantom: { cyl: 10, rough: .18, tone: 1.3, turbo: .4 }, pico: { cyl: 4, rough: .35, tone: 1.25, turbo: .6 }, veloce: { cyl: 6, rough: .22, tone: 1, turbo: 0 }, kaze: { cyl: 4, rough: .3, tone: 1.1, turbo: 1 }, iron: { cyl: 8, rough: .55, tone: .72, turbo: 0 },
   nova: { cyl: 6, rough: .25, tone: 1.05, turbo: .3 }, vortex: { cyl: 6, rough: .3, tone: .9, turbo: 1 }, lumen: { cyl: 0 }, apex: { cyl: 12, rough: .12, tone: 1.35, turbo: 0 },
-  strela: { cyl: 4, rough: .18, tone: 1.95, turbo: 0 }, bus: { cyl: 6, rough: .75, tone: .5, turbo: .9 }, truck: { cyl: 6, rough: .85, tone: .46, turbo: 1 }, velo: { cyl: 0, mute: 1 } };
+  strela: { cyl: 4, rough: .18, tone: 1.95, turbo: 0 }, boat: { cyl: 2, rough: .55, tone: 1.15, turbo: 0 }, bus: { cyl: 6, rough: .75, tone: .5, turbo: .9 }, truck: { cyl: 6, rough: .85, tone: .46, turbo: 1 }, velo: { cyl: 0, mute: 1 } };
 let lastGear = 'N';
 const ENG_BUF = {};
 function engineBuffer(ctx, id) {
@@ -6333,11 +6406,12 @@ function footEnsureModel() {
 function canExit() { const p = player; return state === 'race' && countdown <= 0 && !p.air && Math.abs(p.vF) < 4 && !HELI.on && !JET.on && !SPACE.on && settings.mode !== 'snail' && p.finish == null && !(p.wreck > 0) && !(p.boom > 0) && !TRK.flats && !paused; }
 function footExit() {
   const p = player; footEnsureModel();
+  const boatP = p.vehKind === 'boat' ? nearPierEnd(p.pos.x, p.pos.z, 16) : null; if (p.vehKind === 'boat' && !boatP) { flash('⚓ Причаль к пирсу: выйти можно только на причале', 1.8); return; }
   const rx = Math.cos(p.h), rz = -Math.sin(p.h), dside = 1, out = p.veh ? (p.veh.wid / 2 + .9) : 1.75; // local +x is the car's left: the driver's door
   const best = { x: p.pos.x + rx * dside * out, z: p.pos.z + rz * dside * out };
   FOOT.park = { x: p.pos.x, z: p.pos.z, h: p.h, y: p.y };
   Object.assign(FOOT, { on: true, inside: false, x: best.x, z: best.z, y: 0, vy: 0, h: p.h, v: 0, down: 0, camYaw: p.h, shop: null }); FOOT.cam.copy(camera.position);
-  scene.add(FOOT.H.g); footUI(true); vib(15); carAnimStart('exit');
+  scene.add(FOOT.H.g); footUI(true); vib(15); if (boatP) { FOOT.x = boatP.end.x; FOOT.z = boatP.end.z; FOOT.y = .95; FOOT.h = boatP.a + Math.PI; FOOT.camYaw = FOOT.h; } else carAnimStart('exit');
   flash(isTouch ? '🚶 Джойстик слева — идти, БЕГ — бегом, свайп по экрану — камера' : '🚶 Ты на улице: W/S — идти, A/D — поворот, Shift — бег, Space — прыжок, F — действие', 3);
   if (audio) beep(300, .06, .1);
 }
@@ -6436,7 +6510,7 @@ function footTick(dt) {
       if (!keys.hand) FOOT.jumpLock = false;
     }
     if (!FOOT.anim) { FOOT.x += Math.sin(FOOT.h) * FOOT.v * dt; FOOT.z += Math.cos(FOOT.h) * FOOT.v * dt; footCollide(.32); }
-    FOOT.gy = FOOT.inside || !MTN ? 0 : Math.max(0, terrainH(FOOT.x, FOOT.z));
+    FOOT.gy = FOOT.inside || !MTN ? (SHORE && !FOOT.inside && onPier(FOOT.x, FOOT.z) ? 1.0 : 0) : Math.max(0, terrainH(FOOT.x, FOOT.z));
     if (!FOOT.anim) { FOOT.vy -= 13 * dt; FOOT.y += FOOT.vy * dt; if (FOOT.y < FOOT.gy) { FOOT.y = FOOT.gy; FOOT.vy = 0; } }
     // traffic and rivals can knock you down
     if (!FOOT.inside && FOOT.down <= 0 && !FOOT.anim) for (const c of cars.concat(npcs)) {
@@ -6460,7 +6534,7 @@ function footTick(dt) {
       else if (FOOT.shop && FOOT.shop.type.kind === 'garage') { }
       else if (Math.abs(FOOT.x) < 3.4 && FOOT.z < -1.4) { const home = FOOT.shop && FOOT.shop.type.kind === 'home'; label = FOOT.menu ? '✕ ЗАКРЫТЬ' : home ? '🛏 ОТДЫХ · ГАРДЕРОБ' : '🧾 МЕНЮ'; act = home ? () => FOOT.menu ? shopMenu(false) : homeMenu(FOOT.shop.P) : () => shopMenu(!FOOT.menu); }
     } else {
-      if (Math.hypot(FOOT.x - player.pos.x, FOOT.z - player.pos.z) < 3.6) { label = '🚗 СЕСТЬ В МАШИНУ'; act = footEnter; }
+      if (Math.hypot(FOOT.x - player.pos.x, FOOT.z - player.pos.z) < (player.vehKind === 'boat' ? 9 : 3.6)) { label = player.vehKind === 'boat' ? '⛵ СЕСТЬ В КАТЕР' : '🚗 СЕСТЬ В МАШИНУ'; act = player.vehKind === 'boat' ? () => footEnter(true) : footEnter; }
       let best = null, bd = 2.6; for (const s of SHOPS) { const d = Math.hypot(FOOT.x - s.dx, FOOT.z - s.dz); if (d < bd) { bd = d; best = s; } }
       if (best && !act) { const op = shopOpen(best.type), hrs = OPEN_H[best.type.id] || [0, 24]; label = op ? '🚪 ' + best.type.icon + ' ' + best.type.name.toUpperCase() : '🔒 ' + best.type.name.toUpperCase() + ' · ОТКРОЕТСЯ В ' + hrs[0] + ':00'; act = op ? () => shopEnter(best) : () => flash('🔒 Закрыто. Работает с ' + hrs[0] + ':00 до ' + (hrs[1] % 24) + ':00', 2); }
       if (!act && FOOT.label === '' && Math.floor(FOOT.t) % 9 === 0 && FOOT.t % 1 < dt && SHOPS.length) { let n = null, nd = 1e9; for (const s of SHOPS) { const d = Math.hypot(FOOT.x - s.dx, FOOT.z - s.dz); if (d < nd) { nd = d; n = s; } } if (n && nd > 8) $('sub').textContent = 'Ближайшее: ' + n.type.icon + ' ' + n.type.name + ' — ' + Math.round(nd) + ' м'; }
@@ -6811,7 +6885,7 @@ function citySetup() {
   if (!CITY.on || settings.mode !== 'free') return;
   const nT = curQ === 'low' ? 14 : curQ === 'mid' ? 20 : 26;
   for (let k = 0; k < nT; k++) { const c = gridCar(k < 2 ? 'cop' : 'traffic'); if (k < 2) { c.cop = true; c.patrol = true; c.lightR.visible = c.lightB.visible = false; c.police = false; } if (!gridSpawn(c, player.pos, 60, 330)) gridSpawn(c, player.pos, 60, 500); CITY.traffic.push(c); }
-  lifeSetup(); placeMarks(); vehRentSetup(); fuelStations(); econSetup(); vehPlacesSetup(); enexSetup(); storySetup(); radioSetup(); rndEvSetup(); DAY.t = settings.tod === 'day' ? 12 : settings.tod === 'sunset' ? 19.6 : 21.5; DAY.wxT = 180;
+  lifeSetup(); placeMarks(); vehRentSetup(); fuelStations(); econSetup(); vehPlacesSetup(); enexSetup(); shoreSetup(); storySetup(); radioSetup(); rndEvSetup(); DAY.t = settings.tod === 'day' ? 12 : settings.tod === 'sunset' ? 19.6 : 21.5; DAY.wxT = 180;
 }
 const _m4 = new THREE.Matrix4();
 function cityTick(dt, racing) {
@@ -7008,7 +7082,7 @@ function cityAction() {
     if (CITY.ownCar && Math.hypot(FOOT.x - CITY.ownCar.pos.x, FOOT.z - CITY.ownCar.pos.z) < 3.6) return ['🚗 СЕСТЬ В СВОЮ МАШИНУ', takeOwnCar];
     if (MIS.on && MIS.type === 'theft' && MIS.stage === 'find' && MIS.thiefCar && Math.hypot(FOOT.x - MIS.thiefCar.pos.x, FOOT.z - MIS.thiefCar.pos.z) < 3.6)
       return ['🔓 УГНАТЬ ' + MIS.thiefCar.name.toUpperCase(), () => { const c = MIS.thiefCar; if (!c) return; MIS.thiefCar = null; stealCar(c); crime(2, 'Угон'); MIS.stage = 'deliver'; const q = streetPoint(player.pos.x, player.pos.z, 700, 1200); setDest(q.x, q.z, MTYPES.theft.col); flash('🔓 Угнал! Сбрось хвост полиции и гони в гараж', 3); }];
-    const vj = vehPlaceAction() || vehFootAction(); if (vj) return vj;
+    const vj = boatRentAction() || vehPlaceAction() || vehFootAction(); if (vj) return vj;
     const tk = pedTalkAction(); if (tk) return tk;
     let pk = null, bd = 3.4; for (const c of CITY.parked) if (!c.gone) { const d = Math.hypot(FOOT.x - c.x, FOOT.z - c.z); if (d < bd) { bd = d; pk = c; } }
     if (pk && Math.hypot(FOOT.x - p.pos.x, FOOT.z - p.pos.z) > 3.6) return ['🔓 УГНАТЬ ЭТУ МАШИНУ', () => {
@@ -7024,7 +7098,7 @@ function cityAction() {
 }
 function misTick(dt) {
   if (!CITY || !CITY.on || settings.mode !== 'free' || state !== 'race') return;
-  enexTick(dt); rpTick(dt);
+  enexTick(dt); rpTick(dt); shoreTick(dt);
   const p = player, me = FOOT.on ? { x: FOOT.x, z: FOOT.z } : p.pos;
   const fade = g => { const d = Math.hypot(camera.position.x - g.position.x, camera.position.z - g.position.z); g.userData.cyl.material.opacity = clamp((d - 5) / 30, .04, .55); };
   if (MIS.dest && MIS.dest.visible) fade(MIS.dest);
@@ -7177,13 +7251,14 @@ function cityRadar(g, c) {
   g.fillStyle = '#2b3442'; g.fillRect(0, 0, 380, 380);
   // water beyond the city edge
   const [cx, cy] = P(G.CX, G.CZ); g.fillStyle = '#1d4e89'; g.fillRect(0, 0, 380, 380); g.beginPath(); g.arc(cx, cy, G.R * k + 30 * k, 0, Math.PI * 2); g.fillStyle = '#3a4352'; g.fill();
-  // streets
+  // streets (only inside the city, not across the bay)
+  g.save(); g.beginPath(); g.arc(cx, cy, Math.max(1, (G.R + 30) * k), 0, Math.PI * 2); g.clip();
   g.strokeStyle = '#8b95a5'; g.lineWidth = ST_W * k * .9; g.lineCap = 'butt';
   const n0 = Math.floor((me.x - R * 1.5 - G.x0) / G.B), n1 = Math.ceil((me.x + R * 1.5 - G.x0) / G.B), m0 = Math.floor((me.z - R * 1.5 - G.z0) / G.B), m1 = Math.ceil((me.z + R * 1.5 - G.z0) / G.B);
   g.beginPath();
   for (let n = n0; n <= n1; n++) { const x = G.x0 + n * G.B, a = P(x, me.z - R * 1.5), b = P(x, me.z + R * 1.5); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); }
   for (let m = m0; m <= m1; m++) { const z = G.z0 + m * G.B, a = P(me.x - R * 1.5, z), b = P(me.x + R * 1.5, z); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); }
-  g.stroke();
+  g.stroke(); g.restore();
   // the ring road (race track) through the city
   g.strokeStyle = '#c7cdd6'; g.lineWidth = 12 * k * 1.4; g.beginPath(); let pen = false;
   for (let i = 0; i <= N; i += 6) { const j = i % N; if (Math.abs(PX[j] - me.x) > R * 1.5 || Math.abs(PZ[j] - me.z) > R * 1.5) { pen = false; continue; } const [x, y] = P(PX[j], PZ[j]); if (pen) g.lineTo(x, y); else g.moveTo(x, y); pen = true; }
@@ -7196,6 +7271,7 @@ function cityRadar(g, c) {
   const blip = (x, z, col, r = 7, ring) => { let [a, b] = P(x, z); const dx = a - 190, dy = b - 190, d = Math.hypot(dx, dy); if (d > 172) { a = 190 + dx / d * 172; b = 190 + dy / d * 172; } g.beginPath(); g.arc(a, b, r, 0, Math.PI * 2); g.fillStyle = col; g.fill(); g.lineWidth = 2.5; g.strokeStyle = ring || '#0b0f16'; g.stroke(); };
   if (!MIS.on) for (const m of MIS.marks) if (m.cool <= 0 && Math.hypot(m.x - me.x, m.z - me.z) < R * 1.1) blip(m.x, m.z, '#' + new THREE.Color(MTYPES[m.type].col).getHexString(), 6);
   for (const m of PLACES.list) if (Math.hypot(m.x - me.x, m.z - me.z) < R * 1.1) blip(m.x, m.z, m.T.id === 'police' ? '#3b82f6' : m.T.id === 'hospital' ? '#ef4444' : '#f97316', 6, '#fff');
+  for (const P of BAY.piers) if (Math.hypot(P.end.x - me.x, P.end.z - me.z) < R * 1.1) blip(P.end.x, P.end.z, '#38bdf8', 6, '#fff');
   for (const m of PROP.marks) if (Math.hypot(m.x - me.x, m.z - me.z) < R * 1.1) blip(m.x, m.z, CS.props.includes(m.P.id) ? '#22c55e' : '#94a3b8', 6, '#fff');
   for (const cc of CITY.cops || []) blip(cc.pos.x, cc.pos.z, Math.floor(timeAcc * 6) % 2 ? '#ef4444' : '#3b82f6', 5);
   for (const [, r] of (NET.remote || new Map())) if (r.car) blip(r.car.pos.x, r.car.pos.z, r.car.stars ? '#f87171' : '#22d3ee', 6, '#fff');
@@ -8210,6 +8286,10 @@ function distPriceK(x, z) { const r = distRepAt(x, z); return r <= -15 ? 1.15 : 
 window.__sr.state = () => ({ coins: SAVE.coins, hp: Math.round(VIT.hp), food: +VIT.food.toFixed(2), med: VIT.med, drep: CS.drep || {}, props: CS.props.slice(), rep: REP.v, stars: CITY && CITY.stars, last: CS.last });
 window.__sr.save = () => { csSave(); saveSave(); return true; };
 
+window.__sr.geo = () => { const G = CITY.G; let mx = 0; for (let i = 0; i < N; i += 10) mx = Math.max(mx, Math.hypot(PX[i] - G.CX, PZ[i] - G.CZ)); return { CX: G.CX, CZ: G.CZ, R: G.R, B: G.B, trackMaxR: Math.round(mx) }; };
+window.__sr.pier = k => { const P = BAY.piers[k || 0]; if (!FOOT.on) footExit(); FOOT.anim = null; FOOT.x = P.end.x - P.ux * 3; FOOT.z = P.end.z - P.uz * 3; FOOT.h = P.a; FOOT.camYaw = P.a; return { piers: BAY.piers.length, shore: SHORE && Math.round(SHORE.r) }; };
+window.__sr.boatState = () => ({ model: player.cfg.model, foot: FOOT.on, x: Math.round(player.pos.x), z: Math.round(player.pos.z), d: SHORE ? Math.round(Math.hypot(player.pos.x - SHORE.x, player.pos.z - SHORE.z)) : 0, v: Math.round(player.vF * 3.6), label: FOOT.label || '' });
+window.__sr.pierSide = k => { const P = BAY.piers[k || 0]; return { x: P.side.x, z: P.side.z, a: P.a }; };
 </script>
 </body>
 </html>
