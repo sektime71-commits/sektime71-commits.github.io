@@ -8332,6 +8332,7 @@ function cityRadar(g, c) {
   for (const m of PLACES.list) if (!m.hidden && Math.hypot(m.x - me.x, m.z - me.z) < R * 1.1) blip(m.x, m.z, ({ police: '#3b82f6', hospital: '#ef4444', casino: '#eab308', club: '#d946ef', bar: '#c026d3', gym: '#ea580c', mall: '#14b8a6' })[m.T.id] || '#f97316', 6, '#fff');
   for (const S of (RN && RN.secrets) || []) if (S.shown && !CS.secrets.includes(S.id) && Math.hypot(S.x - me.x, S.z - me.z) < R * 1.1) blip(S.x, S.z, '#fb923c', 4, '#fff');
   for (const P of BAY.piers) if (Math.hypot(P.end.x - me.x, P.end.z - me.z) < R * 1.1) blip(P.end.x, P.end.z, '#38bdf8', 6, '#fff');
+  for (const H of BAY.pads || []) if (Math.hypot(H.x - me.x, H.z - me.z) < R * 1.1) blip(H.x, H.z, '#f97316', 7, '#fff'); // helipads: rent a helicopter
   for (const m of PROP.marks) if (Math.hypot(m.x - me.x, m.z - me.z) < R * 1.1) blip(m.x, m.z, CS.props.includes(m.P.id) ? '#22c55e' : '#94a3b8', 6, '#fff');
   for (const cc of CITY.cops || []) blip(cc.pos.x, cc.pos.z, Math.floor(timeAcc * 6) % 2 ? '#ef4444' : '#3b82f6', 5);
   for (const [, r] of (NET.remote || new Map())) if (r.car) blip(r.car.pos.x, r.car.pos.z, r.car.stars ? '#f87171' : '#22d3ee', 6, '#fff');
@@ -9730,7 +9731,7 @@ function bmDraw() {
   if (RADAR.route && RADAR.route.length > 1) { g.strokeStyle = '#d946ef'; g.lineWidth = Math.max(3, 8 * sc) ; g.lineJoin = g.lineCap = 'round'; g.beginPath(); RADAR.route.forEach(([x, z], i) => { const [a, b] = P(x, z); i ? g.lineTo(a, b) : g.moveTo(a, b); }); g.stroke(); }
   const ic = (x, z, t, sz = 18) => { const [a, b] = P(x, z); if (a < -20 || b < -20 || a > W + 20 || b > H + 20) return; g.font = Math.round(sz * d) + 'px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, a, b); };
   for (const m of MIS.marks) if (m.cool <= 0) ic(m.x, m.z, MTYPES[m.type].icon); for (const m of PLACES.list) if (!m.hidden) ic(m.x, m.z, m.T.icon, 20); for (const f of FUEL.st) ic(f.x, f.z, '⛽'); for (const a of PROP.marks) ic(a.x, a.z, a.P.kind === 'garage' ? '🅿' : '🏠');
-  if (RN.mall) ic(RN.mall.ramp.x, RN.mall.ramp.z, '🅿', 16); for (const S of RN.secrets || []) if (S.shown && !CS.secrets.includes(S.id)) ic(S.x, S.z, '🎁', 16); if (CITY.ownCar) ic(CITY.ownCar.pos.x, CITY.ownCar.pos.z, '🚗');
+  if (RN.mall) ic(RN.mall.ramp.x, RN.mall.ramp.z, '🅿', 16); for (const S of RN.secrets || []) if (S.shown && !CS.secrets.includes(S.id)) ic(S.x, S.z, '🎁', 16); if (CITY.ownCar) ic(CITY.ownCar.pos.x, CITY.ownCar.pos.z, '🚗'); for (const H of BAY.pads || []) ic(H.x, H.z, '🚁', 22);
   const dot = (x, z, col) => { const [a, b] = P(x, z); g.fillStyle = col; g.strokeStyle = '#fff'; g.lineWidth = 2 * d; g.beginPath(); g.arc(a, b, 8 * d, 0, 7); g.fill(); g.stroke(); };
   if (MIS.target) dot(MIS.target.x, MIS.target.z, '#facc15'); if (PHONE.way) { dot(PHONE.way.x, PHONE.way.z, '#f43f5e'); const [a, b] = P(PHONE.way.x, PHONE.way.z); g.fillStyle = '#f43f5e'; g.beginPath(); g.moveTo(a - 7 * d, b - 10 * d); g.lineTo(a + 7 * d, b - 10 * d); g.lineTo(a, b - 26 * d); g.closePath(); g.fill(); }
   const me = FOOT.on ? { x: FOOT.x, z: FOOT.z, h: FOOT.h } : { x: player.pos.x, z: player.pos.z, h: player.h }, [ax, ay] = P(me.x, me.z);
