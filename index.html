@@ -9964,7 +9964,7 @@ function arrestFoot(dt) { // runs inside the on-foot tick: poses, walking, camer
     FOOT.h = Math.atan2(dx, dz); animHuman(H, 0, 0, timeAcc, false); const up = cutSm(t / .4); for (let k = 0; k < 2; k++) { H.arms[k].sh.rotation.x = -2.9 * up; H.arms[k].sh.rotation.z = (k ? -1 : 1) * .3 * up; H.arms[k].el.rotation.x = -.35 * up; }
     if (!A.ca) { const s1 = Math.hypot(mx + px * 6.5 - c.pos.x, mz + pz * 6.5 - c.pos.z) + Math.hypot(mx + px * 6.5 - player.pos.x, mz + pz * 6.5 - player.pos.z), s2 = Math.hypot(mx - px * 6.5 - c.pos.x, mz - pz * 6.5 - c.pos.z) + Math.hypot(mx - px * 6.5 - player.pos.x, mz - pz * 6.5 - player.pos.z); A.ca = s1 >= s2 ? 1 : -1; }
     cutCamLerp(mx + px * 6.5 * A.ca, 2.3, mz + pz * 6.5 * A.ca, mx, 1.2, mz, .08);
-    if (dd < .12 || t > 3.2) { A.st = 'cuff'; A.t = 0; cutCap('🔗 <b>Наручники.</b> Ты задержан'); } }
+    if (dd < .12 || t > 2.2) { A.st = 'cuff'; A.t = 0; cutCap('🔗 <b>Наручники.</b> Ты задержан'); } }
   else if (A.st === 'cuff') { // turn around, hands behind the back, click-click
     const k = cutSm(t / .5); FOOT.h = Math.atan2(dx, dz) + Math.PI * k; animHuman(H, 0, 0, timeAcc, false);
     if (t < .55) for (let j = 0; j < 2; j++) { H.arms[j].sh.rotation.x = -2.9 * (1 - k) + .55 * k; H.arms[j].el.rotation.x = -.35 * (1 - k) - 1.25 * k; } else arrestCuffPose(H);
@@ -9972,13 +9972,13 @@ function arrestFoot(dt) { // runs inside the on-foot tick: poses, walking, camer
     o.g.position.set(A.ox, y, A.oz); o.g.rotation.y = Math.atan2(FOOT.x - A.ox, FOOT.z - A.oz); animHuman(o, 0, 0, timeAcc, false); o.arms[0].sh.rotation.x = o.arms[1].sh.rotation.x = -1.2; o.arms[0].el.rotation.x = o.arms[1].el.rotation.x = -.6;
     if (audio && !A.clk && t > .7) { A.clk = 1; beep(2400, .03, .12); setTimeout(() => beep(2600, .03, .12), 110); vib(15); }
     if (!A.cc) A.cc = cutPick(FOOT.x, FOOT.z, 3.6, [[c.pos.x, c.pos.z], [player.pos.x, player.pos.z]], FOOT.h); cutCamLerp(A.cc[0], 1.8, A.cc[1], FOOT.x, 1.2, FOOT.z, .07);
-    if (t > 1.5) { A.st = 'walk'; A.t = 0; A.clk = 0; A.w0 = { x: FOOT.x, z: FOOT.z }; const rx = -Math.cos(c.h), rz = Math.sin(c.h); A.door = { x: c.pos.x + rx * 1.45 - Math.sin(c.h) * .55, z: c.pos.z + rz * 1.45 - Math.cos(c.h) * .55 }; cutCap('🚓 В машину'); } }
+    if (t > 1.3) { A.st = 'walk'; A.t = 0; A.clk = 0; A.w0 = { x: FOOT.x, z: FOOT.z }; const rx = -Math.cos(c.h), rz = Math.sin(c.h); A.door = { x: c.pos.x + rx * 1.45 - Math.sin(c.h) * .55, z: c.pos.z + rz * 1.45 - Math.cos(c.h) * .55 }; cutCap('🚓 В машину'); } }
   else if (A.st === 'walk') { // the officer escorts you to the back door
     const d0 = Math.hypot(A.door.x - A.w0.x, A.door.z - A.w0.z), T = Math.max(.6, d0 / 1.6), k = cutSm(t / T); cutWalk(H, A.w0.x, A.w0.z, A.door.x, A.door.z, k, t * 7); arrestCuffPose(H);
     const bx = FOOT.x - Math.sin(FOOT.h) * .75, bz = FOOT.z - Math.cos(FOOT.h) * .75; A.ox += (bx - A.ox) * Math.min(1, dt * 6); A.oz += (bz - A.oz) * Math.min(1, dt * 6);
     o.g.position.set(A.ox, y, A.oz); o.g.rotation.y = FOOT.h; animHuman(o, t * 7, k < 1 ? .7 : 0, timeAcc, false); o.arms[0].sh.rotation.x = -1.0;
     cutCamLerp(c.pos.x - Math.cos(c.h) * 7 + Math.sin(c.h) * 3, 2.6, c.pos.z + Math.sin(c.h) * 7 + Math.cos(c.h) * 3, FOOT.x, 1.1, FOOT.z, .05);
-    if (k >= 1 || t > 7) { A.st = 'in'; A.t = 0; } }
+    if (k >= 1 || t > 3.6) { A.st = 'in'; A.t = 0; } }
   else if (A.st === 'in') { // ducks into the back seat, officer to the wheel
     const k = cutSm(t / .6); FOOT.x = lerp(A.door.x, c.pos.x - Math.sin(c.h) * .55, k); FOOT.z = lerp(A.door.z, c.pos.z - Math.cos(c.h) * .55, k); FOOT.h = c.h + Math.PI / 2; animHuman(H, t * 6, .4, timeAcc, false); arrestCuffPose(H); H.torso.rotation.x = .5 * k;
     if (t > .55) H.g.visible = false; const dx2 = c.pos.x + Math.cos(c.h) * 1.4 - A.ox, dz2 = c.pos.z - Math.sin(c.h) * 1.4 - A.oz, d2 = Math.hypot(dx2, dz2); if (d2 > .1) { A.ox += dx2 / d2 * Math.min(d2, 3 * dt); A.oz += dz2 / d2 * Math.min(d2, 3 * dt); } o.g.position.set(A.ox, y, A.oz); animHuman(o, t * 8, .7, timeAcc, false);
@@ -9994,13 +9994,13 @@ function arrestDriveSetup() {
   const q = rnNearest(S.x, S.z, 120), ang = Math.random() * 6.28, st = streetPoint(S.x + Math.sin(ang) * 260, S.z + Math.cos(ang) * 260, 0, 160) || { x: S.x + 200, z: S.z };
   let R = cityRoute(st.x, st.z, q ? q.x : S.x, q ? q.z : S.z) || []; if (R.length < 2) R = [[st.x, st.z], [S.x, S.z]];
   const cum = [0]; for (let i = 1; i < R.length; i++) cum.push(cum[i - 1] + Math.hypot(R[i][0] - R[i - 1][0], R[i][1] - R[i - 1][1]));
-  const L = cum[cum.length - 1], len = Math.min(L, 110), p0 = routeAt(R, cum, L - len), R2 = [[p0.x, p0.z]]; for (let i = 1; i < R.length; i++) if (cum[i] > L - len + .5) R2.push(R[i]); if (R2.length < 2) R2.push(R[R.length - 1]);
-  const cum2 = [0]; for (let i = 1; i < R2.length; i++) cum2.push(cum2[i - 1] + Math.hypot(R2[i][0] - R2[i - 1][0], R2[i][1] - R2[i - 1][1])); A.rt = { R: R2, cum: cum2, L: cum2[cum2.length - 1] }; A.car = c; taxiInit(A, A.rt); updateCarVisual(c, 0); A.dur = 16;
+  const L = cum[cum.length - 1], len = Math.min(L, 70), p0 = routeAt(R, cum, L - len), R2 = [[p0.x, p0.z]]; for (let i = 1; i < R.length; i++) if (cum[i] > L - len + .5) R2.push(R[i]); if (R2.length < 2) R2.push(R[R.length - 1]);
+  const cum2 = [0]; for (let i = 1; i < R2.length; i++) cum2.push(cum2[i - 1] + Math.hypot(R2[i][0] - R2[i - 1][0], R2[i][1] - R2[i - 1][1])); A.rt = { R: R2, cum: cum2, L: cum2[cum2.length - 1] }; A.car = c; taxiInit(A, A.rt); updateCarVisual(c, 0); A.dur = 8.5;
   if (c.root.parent !== scene) scene.add(c.root); cutFade(false, .45); cutCap('🚔 Едем в участок · ' + districtAt(S.x, S.z).name); if (audio && audio.siren) sirenSet(.06);
 }
 function routeAt(R, cum, s) { let i = 1; while (i < cum.length - 1 && cum[i] < s) i++; const k = clamp((s - cum[i - 1]) / Math.max(.01, cum[i] - cum[i - 1]), 0, 1); return { x: lerp(R[i - 1][0], R[i][0], k), z: lerp(R[i - 1][1], R[i][1], k), h: Math.atan2(R[i][0] - R[i - 1][0], R[i][1] - R[i - 1][1]) }; }
 function arrestDrive(dt) { // the patrol car is steered like a real car: it follows the road, never slides sideways
-  const A = ARR, c = A.cop, rem = taxiDrive(A, A.rt, dt, 13); FOOT.x = c.pos.x; FOOT.z = c.pos.z;
+  const A = ARR, c = A.cop, rem = taxiDrive(A, A.rt, dt, 15); FOOT.x = c.pos.x; FOOT.z = c.pos.z;
   const fx = Math.sin(c.h), fz = Math.cos(c.h), near = rem < 30;
   if (!near) cutCamLerp(c.pos.x - fx * 9 + Math.cos(c.h) * 3, 4.2, c.pos.z - fz * 9 - Math.sin(c.h) * 3, c.pos.x + fx * 4, 1.2, c.pos.z + fz * 4, A.t < .05 ? 1 : .1);
   else { const S = A.sta; cutCamLerp(S.x + (c.pos.x - S.x) * .35 + 7, 3, S.z + (c.pos.z - S.z) * .35 + 7, c.pos.x, 1.1, c.pos.z, .06); }
