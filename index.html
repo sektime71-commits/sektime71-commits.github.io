@@ -7779,7 +7779,7 @@ function trafficTick(c, dt) {
   vT *= 1 - .22 * WX.rain;
   if (FOOT.on) { const dx = FOOT.x - c.pos.x, dz = FOOT.z - c.pos.z, f = dx * fx + dz * fz, l = Math.abs(dx * fz - dz * fx); if (f > 0 && f < 14 && l < 2.4) { vT = 0; if (!c.honk || timeAcc - c.honk > 4) { c.honk = timeAcc; if (audio && Math.hypot(dx, dz) < 30) beep(330, .25, .06); } } }
   speedTo(c, vT);
-  n.stuck = Math.abs(c.vF) < .8 && vT > 3 ? n.stuck + dt : 0; // blocked for long (crash pile, wall): give up and respawn later
+  n.stuck = Math.abs(c.vF) < .8 && vT > 3 ? n.stuck + dt : 0; c.jamT = Math.abs(c.vF) < .8 && vT > 3 ? (c.jamT || 0) + dt : 0; // reversing does not reset this one // blocked for long (crash pile, wall): give up and respawn later
   if (c.cop) { const on = !!c.chase && Math.floor(timeAcc * 6) % 2; c.lightR.visible = !!c.chase && !!on; c.lightB.visible = !!c.chase && !on; }
 }
 // shortest path on the network (A*), from a point to a point; returns node ids
@@ -7924,7 +7924,7 @@ function cityTick(dt, racing) {
   for (const c of CITY.traffic) {
     if (c.sleep) continue;
     const dme = Math.hypot(c.pos.x - me.x, c.pos.z - me.z);
-    if (dme > 420 || c.wreck > 0 && c.wreckT > 6 || (c.nav && c.nav.stuck > 9 && dme > 60)) { c.chase = false; gridSpawn(c, me, 170, 360); c.wreckT = 0; continue; }
+    if (dme > 420 || c.wreck > 0 && c.wreckT > 6 || (c.nav && c.nav.stuck > 9 && dme > 60) || (c.jamT > 10 && dme > 22)) { c.chase = false; c.jamT = 0; gridSpawn(c, me, 170, 360); c.wreckT = 0; continue; }
     if (c.wreck > 0) c.wreckT = (c.wreckT || 0) + dt;
     if (c.patrol && CITY.stars > 0 && Math.hypot(c.pos.x - me.x, c.pos.z - me.z) < 200) { c.chase = true; c.police = true; CITY.cops.push(c); CITY.traffic.splice(CITY.traffic.indexOf(c), 1); break; }
     trafficTick(c, dt);
